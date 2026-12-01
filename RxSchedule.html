@@ -184,6 +184,32 @@
     </div>
   </div>
 
+  <!-- Batch Import Review Modal -->
+  <div id="batch-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="batch-modal-title">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div>
+          <h2 id="batch-modal-title" class="text-base font-bold text-slate-900">Review Multiple Prescriptions</h2>
+          <p id="batch-modal-subtitle" class="text-xs text-slate-500">Verify extracted details and time slots before adding to the schedule.</p>
+        </div>
+        <button id="btn-close-batch-modal" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition" aria-label="Close batch review">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="batch-items-container" class="p-5 overflow-y-auto flex-1 bg-slate-50 space-y-3"></div>
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2">
+        <span id="batch-selected-count" class="text-xs font-medium text-slate-600">0 selected</span>
+        <div class="flex items-center gap-2">
+          <button id="btn-cancel-batch" type="button" class="px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancel</button>
+          <button id="btn-confirm-batch" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+            <span>Add Selected to Schedule</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Main Content -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
     <!-- Daily Progress Summary Banner -->
@@ -233,12 +259,12 @@
         <div id="image-input-panel">
           <!-- Upload Dropzone -->
           <div id="dropzone" class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center cursor-pointer hover:border-teal-500 hover:bg-teal-50/40 transition">
-            <input id="rx-file-input" type="file" accept="image/*" class="hidden" />
+            <input id="rx-file-input" type="file" accept="image/*" multiple class="hidden" />
             <div class="w-10 h-10 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-2.5">
               <i data-lucide="upload" class="w-5 h-5"></i>
             </div>
-            <p class="text-sm font-medium text-slate-800">Drop prescription image here or <span class="text-teal-600 underline">browse</span></p>
-            <p class="text-xs text-slate-500 mt-1">Extracts medicine name, dosage, schedule &amp; purpose</p>
+            <p class="text-sm font-medium text-slate-800">Drop prescription image(s) here or <span class="text-teal-600 underline">browse</span></p>
+            <p class="text-xs text-slate-500 mt-1">Select one or multiple photos to extract details</p>
           </div>
 
           <!-- Sample Prescriptions to Test -->
@@ -252,8 +278,11 @@
         <div id="text-input-panel" class="hidden">
           <label for="rx-paste-textarea" class="block text-xs font-semibold text-slate-700 mb-1.5">Paste from email, patient portal, or doctor's instructions</label>
           <textarea id="rx-paste-textarea" rows="4" placeholder="Example: Take Metformin 500 mg (1 tablet) twice daily with breakfast and dinner for blood sugar control." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-slate-50/50"></textarea>
-          <div class="flex items-center justify-between gap-2 mt-2">
-            <button id="btn-sample-paste" type="button" class="text-xs text-teal-700 hover:underline font-medium">Try sample portal note</button>
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+            <div class="flex items-center gap-3">
+              <button id="btn-sample-paste" type="button" class="text-xs text-teal-700 hover:underline font-medium">Try sample portal note</button>
+              <button id="btn-sample-multi-paste" type="button" class="text-xs text-teal-700 hover:underline font-medium">Multi-med list sample</button>
+            </div>
             <button id="btn-extract-text" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-800 hover:bg-slate-900 rounded-lg transition">
               <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
               <span>Extract Details</span>
@@ -838,11 +867,19 @@
           badge.textContent = 'Extracted from Rx';
           showToast(`Extracted ${fallbackSample.name} from prescription image`, 'success');
         } else if (extractedText) {
-          const parsed = parsePrescriptionText(extractedText);
-          populateForm(parsed);
-          badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
-          badge.textContent = 'Extracted — review below';
-          showToast('Prescription scanned! Review extracted details and click Add.', 'success');
+          const blocks = splitMultiPrescriptionText(extractedText);
+          if (blocks.length >= 2) {
+            const parsedList = blocks.map(b => ({ ...parsePrescriptionText(b), imageDataUrl: dataUrl }));
+            badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+            badge.textContent = `Found ${parsedList.length} prescriptions`;
+            openBatchModal(parsedList, `Detected ${parsedList.length} prescriptions inside this image — review and edit before adding.`);
+          } else {
+            const parsed = parsePrescriptionText(extractedText);
+            populateForm(parsed);
+            badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+            badge.textContent = 'Extracted — review below';
+            showToast('Prescription scanned! Review extracted details and click Add.', 'success');
+          }
         } else {
           badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
           badge.textContent = 'Manual entry needed';
@@ -1298,27 +1335,231 @@
           dropzone.classList.add('drop-active');
         });
         dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drop-active'));
+        let batchItems = [];
+
+        function readFileAsDataUrl(file) {
+          return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = ev => resolve(ev.target.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+        }
+
+        async function runOcrQuiet(dataUrl) {
+          if (typeof Tesseract === 'undefined') return '';
+          try {
+            const result = await Tesseract.recognize(dataUrl, 'eng');
+            return (result && result.data && result.data.text) ? result.data.text.trim() : '';
+          } catch (err) {
+            return '';
+          }
+        }
+
+        function splitMultiPrescriptionText(rawText) {
+          const normalized = rawText.replace(/\r/g, '\n').trim();
+          if (!normalized) return [];
+
+          // 1. Split by blank lines first
+          let blocks = normalized.split(/\n\s*\n+/).map(b => b.trim()).filter(Boolean);
+
+          // 2. If single block, check for numbered/bulleted lines or multiple lines with dosages/med names
+          if (blocks.length === 1) {
+            const lines = normalized.split('\n').map(l => l.trim()).filter(Boolean);
+            const medLinePattern = /(\b\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu)\b|^\s*(?:\d+[\.\)]|[-•*])\s+)/i;
+            const medLines = lines.filter(l => medLinePattern.test(l));
+            if (medLines.length >= 2) {
+              // Group non-matching lines (like Notes) with the preceding med line
+              const grouped = [];
+              lines.forEach(line => {
+                const cleaned = line.replace(/^\s*(?:\d+[\.\)]|[-•*])\s+/, '').trim();
+                if (medLinePattern.test(line) || grouped.length === 0) {
+                  grouped.push(cleaned);
+                } else {
+                  grouped[grouped.length - 1] += '\n' + cleaned;
+                }
+              });
+              blocks = grouped;
+            }
+          }
+          return blocks;
+        }
+
+        function updateBatchCount() {
+          const count = batchItems.filter(item => item.selected).length;
+          document.getElementById('batch-selected-count').textContent = `${count} of ${batchItems.length} selected`;
+        }
+
+        function renderBatchModal() {
+          const container = document.getElementById('batch-items-container');
+          container.innerHTML = '';
+          const slotChoices = ['Morning (8:00 AM)', 'Noon (12:00 PM)', '2:00 PM', 'Evening (6:00 PM)', 'Night (9:00 PM)', 'As needed'];
+
+          batchItems.forEach((item, idx) => {
+            const card = document.createElement('div');
+            card.className = `bg-white rounded-xl border p-4 transition ${item.selected ? 'border-teal-300 shadow-sm' : 'border-slate-200 opacity-60'}`;
+
+            const topRow = document.createElement('div');
+            topRow.className = 'flex items-start gap-3';
+
+            const chk = document.createElement('input');
+            chk.type = 'checkbox';
+            chk.checked = item.selected;
+            chk.className = 'mt-1 w-4 h-4 accent-teal-600 rounded cursor-pointer flex-shrink-0';
+            chk.addEventListener('change', () => {
+              item.selected = chk.checked;
+              card.className = `bg-white rounded-xl border p-4 transition ${item.selected ? 'border-teal-300 shadow-sm' : 'border-slate-200 opacity-60'}`;
+              updateBatchCount();
+            });
+            topRow.appendChild(chk);
+
+            if (item.imageDataUrl) {
+              const img = document.createElement('img');
+              img.src = item.imageDataUrl;
+              img.alt = 'Rx thumbnail';
+              img.className = 'w-14 h-14 object-cover rounded-lg border border-slate-200 flex-shrink-0';
+              topRow.appendChild(img);
+            }
+
+            const fields = document.createElement('div');
+            fields.className = 'flex-1 grid grid-cols-1 sm:grid-cols-3 gap-2.5';
+
+            const makeField = (label, val, placeholder, onChange) => {
+              const wrap = document.createElement('div');
+              const lbl = document.createElement('label');
+              lbl.className = 'block text-[11px] font-semibold text-slate-600 mb-0.5';
+              lbl.textContent = label;
+              const inp = document.createElement('input');
+              inp.type = 'text';
+              inp.value = val || '';
+              inp.placeholder = placeholder;
+              inp.className = 'w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500';
+              inp.addEventListener('input', e => onChange(e.target.value));
+              wrap.appendChild(lbl);
+              wrap.appendChild(inp);
+              return wrap;
+            };
+
+            fields.appendChild(makeField('Medicine Name', item.name, 'Medicine name', v => { item.name = v; }));
+            fields.appendChild(makeField('Dosage', item.dosage, 'e.g., 500 mg', v => { item.dosage = v; }));
+            fields.appendChild(makeField('Purpose', item.purpose, 'e.g., Blood pressure', v => { item.purpose = v; }));
+
+            topRow.appendChild(fields);
+            card.appendChild(topRow);
+
+            // Time Slot toggles
+            const slotsWrap = document.createElement('div');
+            slotsWrap.className = 'flex flex-wrap items-center gap-1.5 mt-3 pl-7';
+            const slotLbl = document.createElement('span');
+            slotLbl.className = 'text-[11px] font-semibold text-slate-500 mr-1';
+            slotLbl.textContent = 'Times:';
+            slotsWrap.appendChild(slotLbl);
+
+            const allForItem = Array.from(new Set([...slotChoices, ...item.slots]));
+            allForItem.forEach(slot => {
+              const active = item.slots.includes(slot);
+              const sBtn = document.createElement('button');
+              sBtn.type = 'button';
+              sBtn.className = `px-2 py-0.5 rounded-md text-[11px] font-medium border transition ${
+                active ? 'bg-teal-600 text-white border-teal-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+              }`;
+              sBtn.textContent = slot.split(' (')[0];
+              sBtn.addEventListener('click', () => {
+                if (item.slots.includes(slot)) {
+                  item.slots = item.slots.filter(s => s !== slot);
+                } else {
+                  item.slots.push(slot);
+                }
+                renderBatchModal();
+              });
+              slotsWrap.appendChild(sBtn);
+            });
+
+            card.appendChild(slotsWrap);
+            container.appendChild(card);
+          });
+
+          updateBatchCount();
+        }
+
+        function openBatchModal(items, subtitleText) {
+          batchItems = items.map(it => ({
+            selected: true,
+            name: it.name || '',
+            dosage: it.dosage || '',
+            purpose: it.purpose || 'General wellness / Rx',
+            notes: it.notes || '',
+            slots: it.slots && it.slots.length ? [...it.slots] : ['Morning (8:00 AM)'],
+            imageDataUrl: it.imageDataUrl || ''
+          }));
+          document.getElementById('batch-modal-subtitle').textContent = subtitleText;
+          renderBatchModal();
+          document.getElementById('batch-modal').classList.remove('hidden');
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        async function handleFiles(fileList) {
+          const images = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+          if (images.length === 0) {
+            showToast('Please select image file(s) (.png, .jpg, .webp)', 'error');
+            return;
+          }
+          if (images.length === 1) {
+            const dataUrl = await readFileAsDataUrl(images[0]);
+            processPrescriptionImage(dataUrl);
+            return;
+          }
+
+          // Multi-image batch OCR
+          const previewBox = document.getElementById('ocr-preview-box');
+          const previewImg = document.getElementById('rx-preview-img');
+          const badge = document.getElementById('ocr-status-badge');
+          const progressWrap = document.getElementById('ocr-progress-wrap');
+          const progressBar = document.getElementById('ocr-progress-bar');
+
+          previewBox.classList.remove('hidden');
+          progressWrap.classList.remove('hidden');
+          const results = [];
+
+          for (let i = 0; i < images.length; i++) {
+            const dataUrl = await readFileAsDataUrl(images[i]);
+            previewImg.src = dataUrl;
+            badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-teal-100 text-teal-800';
+            badge.textContent = `Scanning ${i + 1} of ${images.length}...`;
+            progressBar.style.width = `${Math.round(((i + 0.5) / images.length) * 100)}%`;
+
+            const text = await runOcrQuiet(dataUrl);
+            const blocks = text ? splitMultiPrescriptionText(text) : [];
+            if (blocks.length >= 2) {
+              blocks.forEach(b => results.push({ ...parsePrescriptionText(b), imageDataUrl: dataUrl }));
+            } else {
+              const parsed = text ? parsePrescriptionText(text) : { name: images[i].name.replace(/\.[^.]+$/, ''), dosage: '', purpose: '', notes: '', slots: ['Morning (8:00 AM)'] };
+              if (!parsed.name) parsed.name = images[i].name.replace(/\.[^.]+$/, '');
+              results.push({ ...parsed, imageDataUrl: dataUrl });
+            }
+          }
+
+          progressBar.style.width = '100%';
+          setTimeout(() => progressWrap.classList.add('hidden'), 300);
+          badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+          badge.textContent = `Scanned ${images.length} images`;
+
+          openBatchModal(results, `Extracted ${results.length} prescription images — review and edit before adding.`);
+        }
+
         dropzone.addEventListener('drop', e => {
           e.preventDefault();
           dropzone.classList.remove('drop-active');
-          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-          if (file) handleFile(file);
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+            handleFiles(e.dataTransfer.files);
+          }
         });
         fileInput.addEventListener('change', e => {
-          const file = e.target.files && e.target.files[0];
-          if (file) handleFile(file);
+          if (e.target.files && e.target.files.length) {
+            handleFiles(e.target.files);
+          }
           fileInput.value = '';
         });
-
-        function handleFile(file) {
-          if (!file.type.startsWith('image/')) {
-            showToast('Please select an image file (.png, .jpg, .webp)', 'error');
-            return;
-          }
-          const reader = new FileReader();
-          reader.onload = ev => processPrescriptionImage(ev.target.result);
-          reader.readAsDataURL(file);
-        }
 
         document.getElementById('btn-toggle-raw').addEventListener('click', () => {
           document.getElementById('ocr-raw-text').classList.toggle('hidden');
@@ -1350,15 +1591,62 @@
             'Rx: Omeprazole 20 mg (1 capsule)\nTake 1 capsule every morning before breakfast for acid reflux.\nNote: Swallow whole 30 minutes before your first meal.';
         });
 
+        document.getElementById('btn-sample-multi-paste').addEventListener('click', () => {
+          document.getElementById('rx-paste-textarea').value =
+            '1. Omeprazole 20 mg — Take 1 capsule every morning before breakfast for acid reflux.\n' +
+            '2. Amoxicillin 500 mg — Take 1 capsule 3 times daily (Morning, 2:00 PM, Night) for bacterial infection.\n' +
+            '3. Melatonin 5 mg — Take 1 tablet at night before sleep for sleep cycle support.';
+        });
+
         document.getElementById('btn-extract-text').addEventListener('click', () => {
           const raw = document.getElementById('rx-paste-textarea').value.trim();
           if (!raw) {
             showToast('Paste some prescription text first', 'error');
             return;
           }
-          const parsed = parsePrescriptionText(raw);
-          populateForm(parsed);
-          showToast('Extracted prescription details — review and click Add', 'success');
+          const blocks = splitMultiPrescriptionText(raw);
+          if (blocks.length >= 2) {
+            const parsedList = blocks.map(b => parsePrescriptionText(b));
+            openBatchModal(parsedList, `Detected ${parsedList.length} prescriptions from your pasted text.`);
+          } else {
+            const parsed = parsePrescriptionText(raw);
+            populateForm(parsed);
+            showToast('Extracted prescription details — review and click Add', 'success');
+          }
+        });
+
+        document.getElementById('btn-close-batch-modal').addEventListener('click', () => {
+          document.getElementById('batch-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-cancel-batch').addEventListener('click', () => {
+          document.getElementById('batch-modal').classList.add('hidden');
+        });
+        document.getElementById('batch-modal').addEventListener('click', e => {
+          if (e.target.id === 'batch-modal') document.getElementById('batch-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-confirm-batch').addEventListener('click', () => {
+          const chosen = batchItems.filter(it => it.selected && it.name.trim());
+          if (chosen.length === 0) {
+            showToast('Select at least one prescription with a medicine name', 'error');
+            return;
+          }
+          const now = Date.now();
+          chosen.forEach((it, idx) => {
+            state.meds.push({
+              id: 'med-' + now + '-' + idx,
+              name: it.name.trim(),
+              dosage: it.dosage.trim() || '1 dose',
+              purpose: it.purpose.trim() || 'Prescribed medication',
+              notes: it.notes.trim(),
+              slots: it.slots.length ? [...it.slots] : ['Morning (8:00 AM)'],
+              imageDataUrl: it.imageDataUrl || ''
+            });
+          });
+          document.getElementById('batch-modal').classList.add('hidden');
+          clearForm();
+          saveState();
+          renderApp();
+          showToast(`Added ${chosen.length} prescription(s) to schedule`, 'success');
         });
 
         document.getElementById('btn-clear-form').addEventListener('click', clearForm);
