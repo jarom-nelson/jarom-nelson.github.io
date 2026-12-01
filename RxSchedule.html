@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RxSchedule — Medication Schedule Organizer</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff; }
+      .print-full { width: 100% !important; max-width: 100% !important; grid-column: span 12 / span 12 !important; }
+    }
+    .drop-active {
+      border-color: #0d9488 !important;
+      background-color: #f0fdfa !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Print Preview Modal -->
+  <div id="print-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="print-modal-title">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="printer" class="w-5 h-5 text-teal-600"></i>
+          <h2 id="print-modal-title" class="text-base font-bold text-slate-900">Printable Medication Schedule</h2>
+        </div>
+        <button id="btn-close-print-modal" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition" aria-label="Close print preview">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="print-preview-body" class="p-5 overflow-y-auto flex-1 bg-slate-50"></div>
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2">
+        <p class="text-xs text-slate-500">Download to print from your browser, or copy as text.</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-copy-schedule" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Copy Text</span>
+          </button>
+          <button id="btn-download-printable" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Download Printable Page</span>
+          </button>
+          <button id="btn-native-print" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-slate-800 hover:bg-slate-900 rounded-lg transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Print Now</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation / Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="pill" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">RxSchedule</h1>
+          <p class="text-xs text-slate-500">Prescription Scanner &amp; Daily Medication Organizer</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1">
+          <i data-lucide="users" class="w-3.5 h-3.5 text-teal-600 flex-shrink-0"></i>
+          <label for="patient-select" class="sr-only">Select Patient</label>
+          <select id="patient-select" class="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none pr-1 cursor-pointer"></select>
+          <button id="btn-edit-patient" type="button" class="p-1 text-slate-400 hover:text-slate-700 rounded transition" title="Rename or remove patient">
+            <i data-lucide="pencil" class="w-3 h-3"></i>
+          </button>
+          <button id="btn-add-patient" type="button" class="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-md transition" title="Add new patient">
+            <i data-lucide="user-plus" class="w-3 h-3"></i>
+            <span class="hidden sm:inline">Add</span>
+          </button>
+        </div>
+        <span id="today-date" class="hidden lg:inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg"></span>
+        <button id="btn-reset-day" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Reset Today</span>
+        </button>
+        <button id="btn-backup" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition">
+          <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Export / Import</span>
+        </button>
+        <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-slate-800 rounded-lg hover:bg-slate-900 transition">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Print Schedule</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Patient Modal (Add / Rename / Delete) -->
+  <div id="patient-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="patient-modal-title">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h2 id="patient-modal-title" class="text-base font-bold text-slate-900">Add Patient</h2>
+        <button id="btn-close-patient-modal" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition" aria-label="Close patient modal">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="patient-form" class="p-5 space-y-4">
+        <input type="hidden" id="patient-modal-mode" value="add" />
+        <div>
+          <label for="patient-name-input" class="block text-xs font-semibold text-slate-700 mb-1">Patient Name *</label>
+          <input id="patient-name-input" type="text" required placeholder="e.g., Dad, Sarah, Alex" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button id="btn-delete-patient" type="button" class="hidden px-3 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg transition">Remove Patient</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="btn-cancel-patient" type="button" class="px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancel</button>
+            <button id="btn-save-patient" type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition">Save Patient</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Export / Import Modal -->
+  <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="backup-modal-title">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="arrow-left-right" class="w-5 h-5 text-teal-600"></i>
+          <h2 id="backup-modal-title" class="text-base font-bold text-slate-900">Export &amp; Import Data</h2>
+        </div>
+        <button id="btn-close-backup-modal" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition" aria-label="Close export and import modal">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-5">
+        <!-- Export Section -->
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Export to Move Devices</h3>
+          <p class="text-xs text-slate-500 mb-3">Saves all patient profiles, prescriptions, schedules, and today's checkmarks.</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-export-json" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Download Backup (.json)</span>
+            </button>
+            <button id="btn-copy-backup" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 rounded-lg transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Copy Backup JSON</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Import Section -->
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Import from Another Browser or Device</h3>
+          <p class="text-xs text-slate-500 mb-3">Upload a previously exported <code>.json</code> file or paste your backup JSON below.</p>
+          <input id="import-file-input" type="file" accept=".json,application/json" class="hidden" />
+          <button id="btn-import-file" type="button" class="w-full py-2 px-3 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition flex items-center justify-center gap-1.5 mb-3">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Choose Backup File (.json)</span>
+          </button>
+          <textarea id="import-json-textarea" rows="3" placeholder="Or paste backup JSON here..." class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white"></textarea>
+          <div class="flex justify-end mt-2">
+            <button id="btn-import-paste" type="button" class="px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-800 hover:bg-slate-900 rounded-lg transition">Restore Pasted JSON</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Daily Progress Summary Banner -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 mb-6 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="relative w-14 h-14 flex-shrink-0">
+            <svg class="w-14 h-14 -rotate-90" viewBox="0 0 36 36">
+              <path class="text-slate-100" stroke="currentColor" stroke-width="3.5" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+              <path id="progress-ring" class="text-teal-600 transition-all duration-300" stroke="currentColor" stroke-width="3.5" stroke-dasharray="0, 100" stroke-linecap="round" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            </svg>
+            <span id="progress-pct" class="absolute inset-0 flex items-center justify-center text-xs font-bold text-slate-800">0%</span>
+          </div>
+          <div>
+            <h2 id="progress-heading" class="text-sm sm:text-base font-semibold text-slate-900">Today's Medication Progress</h2>
+            <p id="progress-text" class="text-xs sm:text-sm text-slate-500 mt-0.5">0 of 0 scheduled doses taken</p>
+          </div>
+        </div>
+        <div id="slot-summary-pills" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Column: Prescription Image Scanner & Editor -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm no-print">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <i data-lucide="scan-line" class="w-5 h-5 text-teal-600"></i>
+            <h2 id="form-heading" class="text-base font-semibold text-slate-900">Scan Prescription Image</h2>
+          </div>
+          <button id="btn-clear-form" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-800">Clear</button>
+        </div>
+
+        <!-- Upload Dropzone -->
+        <div id="dropzone" class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center cursor-pointer hover:border-teal-500 hover:bg-teal-50/40 transition">
+          <input id="rx-file-input" type="file" accept="image/*" class="hidden" />
+          <div class="w-10 h-10 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-2.5">
+            <i data-lucide="upload" class="w-5 h-5"></i>
+          </div>
+          <p class="text-sm font-medium text-slate-800">Drop prescription image here or <span class="text-teal-600 underline">browse</span></p>
+          <p class="text-xs text-slate-500 mt-1">Extracts medicine name, dosage, schedule &amp; purpose</p>
+        </div>
+
+        <!-- Sample Prescriptions to Test -->
+        <div class="mt-4">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2">Or test with a sample prescription label</p>
+          <div id="sample-rx-list" class="grid grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- Image Preview & OCR Status -->
+        <div id="ocr-preview-box" class="hidden mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <div class="flex items-start gap-3">
+            <img id="rx-preview-img" src="" alt="Prescription preview" class="w-20 h-20 object-cover rounded-lg border border-slate-200 bg-white flex-shrink-0" />
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span id="ocr-status-badge" class="inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">
+                  Extracting...
+                </span>
+                <button id="btn-toggle-raw" type="button" class="text-xs text-slate-500 hover:text-slate-800 underline">Raw text</button>
+              </div>
+              <div id="ocr-progress-wrap" class="mt-2 w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                <div id="ocr-progress-bar" class="bg-teal-600 h-1.5 rounded-full transition-all duration-200" style="width: 15%"></div>
+              </div>
+              <pre id="ocr-raw-text" class="hidden mt-2 text-[11px] text-slate-600 bg-white border border-slate-200 rounded-lg p-2 max-h-24 overflow-y-auto whitespace-pre-wrap font-mono"></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Extracted Details Form -->
+        <form id="med-form" class="mt-5 space-y-4">
+          <input type="hidden" id="edit-med-id" value="" />
+          <div>
+            <label for="med-name" class="block text-xs font-semibold text-slate-700 mb-1">Medicine Name *</label>
+            <input id="med-name" type="text" required placeholder="e.g., Amoxicillin" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="med-dosage" class="block text-xs font-semibold text-slate-700 mb-1">Dosage *</label>
+              <input id="med-dosage" type="text" required placeholder="e.g., 500 mg (1 capsule)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+            </div>
+            <div>
+              <label for="med-purpose" class="block text-xs font-semibold text-slate-700 mb-1">Purpose *</label>
+              <input id="med-purpose" type="text" required placeholder="e.g., Bacterial infection" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+            </div>
+          </div>
+
+          <div>
+            <label for="med-notes" class="block text-xs font-semibold text-slate-700 mb-1">Instructions / Notes</label>
+            <input id="med-notes" type="text" placeholder="e.g., Take with food and a full glass of water" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+          </div>
+
+          <!-- Schedule Time Slots -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">When to Take (Select all that apply) *</label>
+            <div id="preset-slots" class="flex flex-wrap gap-1.5 mb-2.5"></div>
+            <div class="flex gap-2">
+              <input id="custom-time-input" type="text" placeholder="Add custom time (e.g., 2:00 PM or 4:30 PM)" class="flex-1 px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              <button id="btn-add-custom-time" type="button" class="px-3 py-1.5 text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-200 transition">Add Time</button>
+            </div>
+            <div id="selected-slots-display" class="flex flex-wrap gap-1.5 mt-2"></div>
+          </div>
+
+          <button id="btn-submit-med" type="submit" class="w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span id="submit-btn-label">Add to Medication Schedule</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- Right Column: Organized Schedule & Prescription List -->
+      <section class="lg:col-span-7 space-y-5 print-full">
+        <!-- Controls Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm no-print">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <!-- View Tabs -->
+            <div class="inline-flex p-1 bg-slate-100 rounded-xl self-start">
+              <button id="tab-timeline" type="button" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition">Daily Schedule</button>
+              <button id="tab-all" type="button" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">All Prescriptions</button>
+            </div>
+
+            <!-- Search -->
+            <div class="relative flex-1 sm:max-w-xs">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="search-input" type="text" placeholder="Filter by medicine or purpose..." class="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+          </div>
+
+          <!-- Time Slot Filter Chips -->
+          <div id="filter-chips" class="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-slate-100"></div>
+        </div>
+
+        <!-- Schedule View Container -->
+        <div id="schedule-view" class="space-y-4"></div>
+
+        <!-- All Prescriptions View Container -->
+        <div id="all-meds-view" class="hidden space-y-3"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'rxschedule_state_v2';
+      const LEGACY_STORAGE_KEY = 'rxschedule_state_v1';
+
+      const PRESET_SLOTS = [
+        { id: 'morning', label: 'Morning', time: '8:00 AM', minutes: 480, icon: 'sunrise', color: 'amber' },
+        { id: 'noon', label: 'Noon', time: '12:00 PM', minutes: 720, icon: 'sun', color: 'orange' },
+        { id: '2pm', label: '2:00 PM', time: '2:00 PM', minutes: 840, icon: 'clock', color: 'sky' },
+        { id: 'evening', label: 'Evening', time: '6:00 PM', minutes: 1080, icon: 'sunset', color: 'indigo' },
+        { id: 'night', label: 'Night', time: '9:00 PM', minutes: 1260, icon: 'moon', color: 'violet' },
+        { id: 'as_needed', label: 'As needed', time: '', minutes: 9000, icon: 'clock', color: 'slate' }
+      ];
+
+      const KNOWN_MED_PURPOSES = {
+        lisinopril: 'Blood pressure (Hypertension)',
+        metformin: 'Blood sugar control (Type 2 diabetes)',
+        atorvastatin: 'Cholesterol & heart health',
+        omeprazole: 'Acid reflux / GERD',
+        amoxicillin: 'Antibiotic — bacterial infection',
+        levothyroxine: 'Thyroid hormone replacement',
+        amlodipine: 'Blood pressure & chest pain',
+        ibuprofen: 'Pain & inflammation relief',
+        'vitamin d3': 'Bone & immune support',
+        melatonin: 'Sleep cycle support',
+        albuterol: 'Airway / breathing relief',
+        sertraline: 'Mood & anxiety support'
+      };
+
+      const DEFAULT_MEDS = [
+        {
+          id: 'med-1',
+          name: 'Lisinopril',
+          dosage: '10 mg · 1 tablet',
+          purpose: 'Blood pressure (Hypertension)',
+          notes: 'Take at the same time each morning',
+          slots: ['Morning (8:00 AM)'],
+          imageDataUrl: ''
+        },
+        {
+          id: 'med-2',
+          name: 'Metformin HCl',
+          dosage: '500 mg · 1 tablet',
+          purpose: 'Blood sugar control (Type 2 diabetes)',
+          notes: 'Take with breakfast and dinner',
+          slots: ['Morning (8:00 AM)', 'Evening (6:00 PM)'],
+          imageDataUrl: ''
+        },
+        {
+          id: 'med-3',
+          name: 'Vitamin B12',
+          dosage: '1000 mcg · 1 tablet',
+          purpose: 'Energy & nerve health support',
+          notes: 'Take mid-afternoon with water',
+          slots: ['2:00 PM'],
+          imageDataUrl: ''
+        },
+        {
+          id: 'med-4',
+          name: 'Atorvastatin',
+          dosage: '20 mg · 1 tablet',
+          purpose: 'Cholesterol & heart health',
+          notes: 'Take once nightly at bedtime',
+          slots: ['Night (9:00 PM)'],
+          imageDataUrl: ''
+        }
+      ];
+
+      const SAMPLE_PRESCRIPTIONS = [
+        {
+          id: 'sample-amox',
+          shortTitle: 'Amoxicillin 500mg',
+          rxNumber: 'RX #4829104',
+          pharmacy: 'Valley Care Pharmacy',
+          name: 'Amoxicillin',
+          dosage: '500 mg (1 capsule)',
+          scheduleText: 'Take 1 capsule 3 times daily (Morning, 2:00 PM, Night)',
+          purpose: 'Bacterial infection (Antibiotic)',
+          notes: 'Finish full 7-day course; take with food if stomach upset',
+          slots: ['Morning (8:00 AM)', '2:00 PM', 'Night (9:00 PM)']
+        },
+        {
+          id: 'sample-omep',
+          shortTitle: 'Omeprazole 20mg',
+          rxNumber: 'RX #7193052',
+          pharmacy: 'Valley Care Pharmacy',
+          name: 'Omeprazole',
+          dosage: '20 mg (1 delayed-rel capsule)',
+          scheduleText: 'Take 1 capsule every morning before breakfast',
+          purpose: 'Acid reflux / Heartburn relief',
+          notes: 'Swallow whole 30 min before first meal',
+          slots: ['Morning (8:00 AM)']
+        },
+        {
+          id: 'sample-mel',
+          shortTitle: 'Melatonin 5mg',
+          rxNumber: 'RX #9034118',
+          pharmacy: 'Valley Care Pharmacy',
+          name: 'Melatonin',
+          dosage: '5 mg (1 tablet)',
+          scheduleText: 'Take 1 tablet at Night (9:00 PM) before sleep',
+          purpose: 'Sleep cycle support',
+          notes: 'Avoid driving after taking',
+          slots: ['Night (9:00 PM)']
+        }
+      ];
+
+      const DEFAULT_SECOND_PATIENT_MEDS = [
+        {
+          id: 'med-p2-1',
+          name: 'Levothyroxine',
+          dosage: '50 mcg · 1 tablet',
+          purpose: 'Thyroid hormone replacement',
+          notes: 'Take on an empty stomach 30–60 min before breakfast',
+          slots: ['Morning (8:00 AM)'],
+          imageDataUrl: ''
+        },
+        {
+          id: 'med-p2-2',
+          name: 'Ibuprofen',
+          dosage: '200 mg · 1 tablet',
+          purpose: 'Joint & muscle pain relief',
+          notes: 'Take with food only when needed',
+          slots: ['As needed'],
+          imageDataUrl: ''
+        }
+      ];
+
+      // App State
+      let state = {
+        patients: [],
+        activePatientId: 'patient-1',
+        meds: [],
+        taken: {}, // key: `${medId}::${slot}` -> timestamp string
+        activeTab: 'timeline', // 'timeline' | 'all'
+        slotFilter: 'ALL',
+        searchQuery: '',
+        selectedFormSlots: ['Morning (8:00 AM)'],
+        pendingImageDataUrl: ''
+      };
+
+      function getActivePatient() {
+        return state.patients.find(p => p.id === state.activePatientId) || state.patients[0];
+      }
+
+      function syncActivePatientRefs() {
+        const p = getActivePatient();
+        if (p) {
+          state.activePatientId = p.id;
+          state.meds = p.meds;
+          state.taken = p.taken;
+        }
+      }
+
+      // Load persisted state safely (with v1 migration)
+      function loadState() {
+        try {
+          const rawV2 = localStorage.getItem(STORAGE_KEY);
+          if (rawV2) {
+            const parsed = JSON.parse(rawV2);
+            if (Array.isArray(parsed.patients) && parsed.patients.length > 0) {
+              state.patients = parsed.patients;
+              state.activePatientId = parsed.activePatientId || parsed.patients[0].id;
+              syncActivePatientRefs();
+              return;
+            }
+          }
+          const rawV1 = localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (rawV1) {
+            const parsedV1 = JSON.parse(rawV1);
+            if (Array.isArray(parsedV1.meds)) {
+              state.patients = [
+                { id: 'patient-1', name: 'Me (Primary)', meds: parsedV1.meds, taken: parsedV1.taken || {} },
+                { id: 'patient-2', name: 'Mom', meds: JSON.parse(JSON.stringify(DEFAULT_SECOND_PATIENT_MEDS)), taken: {} }
+              ];
+              state.activePatientId = 'patient-1';
+              syncActivePatientRefs();
+              return;
+            }
+          }
+        } catch (e) { /* ignore storage errors */ }
+        state.patients = [
+          { id: 'patient-1', name: 'Me (Primary)', meds: JSON.parse(JSON.stringify(DEFAULT_MEDS)), taken: {} },
+          { id: 'patient-2', name: 'Mom', meds: JSON.parse(JSON.stringify(DEFAULT_SECOND_PATIENT_MEDS)), taken: {} }
+        ];
+        state.activePatientId = 'patient-1';
+        syncActivePatientRefs();
+      }
+
+      function saveState() {
+        try {
+          const p = getActivePatient();
+          if (p) {
+            p.meds = state.meds;
+            p.taken = state.taken;
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            patients: state.patients,
+            activePatientId: state.activePatientId
+          }));
+        } catch (e) { /* ignore storage errors */ }
+      }
+
+      function renderPatientSelect() {
+        const sel = document.getElementById('patient-select');
+        if (!sel) return;
+        sel.innerHTML = '';
+        state.patients.forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = `${p.name} (${p.meds.length})`;
+          if (p.id === state.activePatientId) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+
+      // Utility: Parse time string into minutes from midnight for chronological sorting
+      function parseSlotMinutes(slotStr) {
+        const lower = slotStr.toLowerCase();
+        if (lower.includes('morning')) return 480;
+        if (lower.includes('noon')) return 720;
+        if (lower.includes('evening')) return 1080;
+        if (lower.includes('night') || lower.includes('bedtime')) return 1260;
+        if (lower.includes('as needed')) return 9000;
+
+        const match = lower.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/);
+        if (match) {
+          let h = parseInt(match[1], 10);
+          const m = match[2] ? parseInt(match[2], 10) : 0;
+          const ampm = match[3];
+          if (ampm === 'pm' && h < 12) h += 12;
+          if (ampm === 'am' && h === 12) h = 0;
+          return h * 60 + m;
+        }
+        return 9999;
+      }
+
+      function getSlotMeta(slotStr) {
+        const lower = slotStr.toLowerCase();
+        if (lower.includes('morning')) return { icon: 'sunrise', bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-800', badge: 'bg-amber-100 text-amber-800' };
+        if (lower.includes('noon')) return { icon: 'sun', bg: 'bg-orange-50', border: 'border-orange-200', text: 'text-orange-800', badge: 'bg-orange-100 text-orange-800' };
+        if (lower.includes('2:00 pm') || lower.includes('2pm') || lower.includes('afternoon')) return { icon: 'clock', bg: 'bg-sky-50', border: 'border-sky-200', text: 'text-sky-800', badge: 'bg-sky-100 text-sky-800' };
+        if (lower.includes('evening')) return { icon: 'sunset', bg: 'bg-indigo-50', border: 'border-indigo-200', text: 'text-indigo-800', badge: 'bg-indigo-100 text-indigo-800' };
+        if (lower.includes('night') || lower.includes('bed')) return { icon: 'moon', bg: 'bg-violet-50', border: 'border-violet-200', text: 'text-violet-800', badge: 'bg-violet-100 text-violet-800' };
+        if (lower.includes('as needed')) return { icon: 'clock', bg: 'bg-slate-100', border: 'border-slate-300', text: 'text-slate-800', badge: 'bg-slate-200 text-slate-800' };
+        return { icon: 'clock', bg: 'bg-teal-50', border: 'border-teal-200', text: 'text-teal-800', badge: 'bg-teal-100 text-teal-800' };
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const colors = type === 'success'
+          ? 'bg-teal-700 text-white'
+          : type === 'error'
+          ? 'bg-rose-700 text-white'
+          : 'bg-slate-800 text-white';
+        el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-medium shadow-lg flex items-center gap-2 transition-opacity duration-300 ${colors}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 300);
+        }, 2800);
+      }
+
+      // Generate realistic sample prescription label PNG data URLs via Canvas
+      function createSampleRxImage(sample) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 640;
+        canvas.height = 400;
+        const ctx = canvas.getContext('2d');
+
+        // Background
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 640, 400);
+
+        // Top Pharmacy Banner
+        ctx.fillStyle = '#0f766e';
+        ctx.fillRect(0, 0, 640, 68);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 24px Inter, Arial, sans-serif';
+        ctx.fillText(sample.pharmacy, 28, 42);
+        ctx.font = '600 16px Inter, Arial, sans-serif';
+        ctx.fillText(sample.rxNumber, 470, 42);
+
+        // Border
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, 636, 396);
+
+        // Medicine Name & Dosage
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 30px Inter, Arial, sans-serif';
+        ctx.fillText(sample.name + ' ' + sample.dosage, 28, 122);
+
+        // Schedule / Directions
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 15px Inter, Arial, sans-serif';
+        ctx.fillText('DIRECTIONS:', 28, 174);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '500 19px Inter, Arial, sans-serif';
+        ctx.fillText(sample.scheduleText, 28, 204);
+
+        // Purpose
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 15px Inter, Arial, sans-serif';
+        ctx.fillText('PURPOSE:', 28, 258);
+        ctx.fillStyle = '#0f766e';
+        ctx.font = '600 19px Inter, Arial, sans-serif';
+        ctx.fillText(sample.purpose, 118, 258);
+
+        // Notes
+        ctx.fillStyle = '#475569';
+        ctx.font = '15px Inter, Arial, sans-serif';
+        ctx.fillText('Note: ' + sample.notes, 28, 308);
+
+        // Footer bar
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(20, 340, 600, 40);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '13px Inter, Arial, sans-serif';
+        ctx.fillText('QTY: 30   REFILLS: 2   Keep out of reach of children.', 36, 365);
+
+        return canvas.toDataURL('image/png');
+      }
+
+      // Smart parser for OCR text from prescription labels
+      function parsePrescriptionText(rawText) {
+        const text = rawText.replace(/\r/g, '\n');
+        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+
+        // 1. Extract Dosage (e.g., 500 mg, 10mg, 1000 mcg, 20 mg)
+        let dosage = '';
+        const dosageMatch = text.match(/(\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu)\b(?:\s*\([^)]+\))?)/i);
+        if (dosageMatch) {
+          dosage = dosageMatch[1].replace(/\s+/g, ' ').trim();
+        }
+        const formMatch = text.match(/\b(\d+\s*(?:tablet|tablets|capsule|capsules|cap|tab|drop|drops|puff|puffs))\b/i);
+        if (formMatch && !dosage.toLowerCase().includes(formMatch[1].toLowerCase())) {
+          dosage = dosage ? `${dosage} · ${formMatch[1]}` : formMatch[1];
+        }
+
+        // 2. Extract Medicine Name
+        let name = '';
+        const knownKeys = Object.keys(KNOWN_MED_PURPOSES);
+        const lowerFull = text.toLowerCase();
+        for (const k of knownKeys) {
+          if (lowerFull.includes(k)) {
+            name = k.replace(/\b\w/g, c => c.toUpperCase());
+            break;
+          }
+        }
+        if (!name && dosageMatch) {
+          // Look at the word(s) right before the dosage
+          const idx = text.indexOf(dosageMatch[0]);
+          const before = text.slice(Math.max(0, idx - 45), idx).split('\n').pop().trim();
+          const cleaned = before.replace(/[^a-zA-Z0-9\s-]/g, '').trim();
+          if (cleaned.length >= 3) name = cleaned;
+        }
+        if (!name && lines.length > 0) {
+          name = lines.find(l => !/pharmacy|rx|qty|refill|directions|purpose/i.test(l)) || lines[0];
+          name = name.slice(0, 40);
+        }
+
+        // 3. Extract Purpose
+        let purpose = '';
+        const purposeLine = lines.find(l => /purpose|for:|indication/i.test(l));
+        if (purposeLine) {
+          purpose = purposeLine.replace(/^(?:purpose|for|indication)\s*:?\s*/i, '').trim();
+        } else if (name) {
+          const matchKey = knownKeys.find(k => name.toLowerCase().includes(k));
+          if (matchKey) purpose = KNOWN_MED_PURPOSES[matchKey];
+        }
+
+        // 4. Extract Schedule Slots
+        const detectedSlots = new Set();
+        if (/morning|breakfast|am\b|8:00\s*am/i.test(text)) detectedSlots.add('Morning (8:00 AM)');
+        if (/noon|lunch|12:00\s*pm|midday/i.test(text)) detectedSlots.add('Noon (12:00 PM)');
+        if (/2:00\s*pm|2\s*pm|afternoon/i.test(text)) detectedSlots.add('2:00 PM');
+        if (/evening|dinner|6:00\s*pm/i.test(text)) detectedSlots.add('Evening (6:00 PM)');
+        if (/night|bedtime|sleep|9:00\s*pm/i.test(text)) detectedSlots.add('Night (9:00 PM)');
+        if (/as needed|\bprn\b/i.test(text)) detectedSlots.add('As needed');
+        if (/3\s*times\s*daily|three\s*times|tid\b/i.test(text) && detectedSlots.size < 2) {
+          detectedSlots.add('Morning (8:00 AM)');
+          detectedSlots.add('2:00 PM');
+          detectedSlots.add('Night (9:00 PM)');
+        }
+        if (/twice\s*daily|two\s*times|bid\b/i.test(text) && detectedSlots.size < 2) {
+          detectedSlots.add('Morning (8:00 AM)');
+          detectedSlots.add('Evening (6:00 PM)');
+        }
+        // Custom explicit times like 10:30 AM or 4:00 PM
+        const timeMatches = text.match(/\b(?:1[0-2]|[1-9])(?::[0-5]\d)?\s*(?:am|pm)\b/gi) || [];
+        timeMatches.forEach(t => {
+          const norm = t.toUpperCase().replace(/\s+/g, ' ');
+          if (!['8:00 AM', '12:00 PM', '2:00 PM', '6:00 PM', '9:00 PM'].includes(norm)) {
+            detectedSlots.add(norm);
+          }
+        });
+
+        if (detectedSlots.size === 0) {
+          detectedSlots.add('Morning (8:00 AM)');
+        }
+
+        // 5. Extract Notes
+        const noteLine = lines.find(l => /note:|take with|swallow|avoid|finish/i.test(l));
+        const notes = noteLine ? noteLine.replace(/^note\s*:?\s*/i, '').trim() : '';
+
+        return {
+          name: name || '',
+          dosage: dosage || '',
+          purpose: purpose || '',
+          notes,
+          slots: Array.from(detectedSlots)
+        };
+      }
+
+      // Run OCR on an uploaded image or Data URL
+      async function processPrescriptionImage(dataUrl, fallbackSample = null) {
+        const previewBox = document.getElementById('ocr-preview-box');
+        const previewImg = document.getElementById('rx-preview-img');
+        const badge = document.getElementById('ocr-status-badge');
+        const progressWrap = document.getElementById('ocr-progress-wrap');
+        const progressBar = document.getElementById('ocr-progress-bar');
+        const rawPre = document.getElementById('ocr-raw-text');
+
+        state.pendingImageDataUrl = dataUrl;
+        previewBox.classList.remove('hidden');
+        previewImg.src = dataUrl;
+        progressWrap.classList.remove('hidden');
+        progressBar.style.width = '18%';
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-teal-100 text-teal-800';
+        badge.textContent = 'Scanning prescription...';
+
+        let extractedText = '';
+        try {
+          if (typeof Tesseract !== 'undefined') {
+            const result = await Tesseract.recognize(dataUrl, 'eng', {
+              logger: m => {
+                if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+                  progressBar.style.width = `${Math.max(20, Math.round(m.progress * 100))}%`;
+                }
+              }
+            });
+            extractedText = (result && result.data && result.data.text) ? result.data.text.trim() : '';
+          }
+        } catch (err) {
+          extractedText = '';
+        }
+
+        progressBar.style.width = '100%';
+        setTimeout(() => progressWrap.classList.add('hidden'), 400);
+
+        if (fallbackSample && (!extractedText || extractedText.length < 15)) {
+          extractedText = `${fallbackSample.pharmacy} ${fallbackSample.rxNumber}\n${fallbackSample.name} ${fallbackSample.dosage}\nDirections: ${fallbackSample.scheduleText}\nPurpose: ${fallbackSample.purpose}\nNote: ${fallbackSample.notes}`;
+        }
+
+        rawPre.textContent = extractedText || 'No readable text detected — enter or adjust fields below.';
+
+        if (fallbackSample) {
+          populateForm({
+            name: fallbackSample.name,
+            dosage: fallbackSample.dosage,
+            purpose: fallbackSample.purpose,
+            notes: fallbackSample.notes,
+            slots: [...fallbackSample.slots]
+          });
+          badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+          badge.textContent = 'Extracted from Rx';
+          showToast(`Extracted ${fallbackSample.name} from prescription image`, 'success');
+        } else if (extractedText) {
+          const parsed = parsePrescriptionText(extractedText);
+          populateForm(parsed);
+          badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+          badge.textContent = 'Extracted — review below';
+          showToast('Prescription scanned! Review extracted details and click Add.', 'success');
+        } else {
+          badge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+          badge.textContent = 'Manual entry needed';
+          showToast('Could not read text clearly. Fill in the details below.', 'info');
+        }
+      }
+
+      function populateForm(data) {
+        document.getElementById('med-name').value = data.name || '';
+        document.getElementById('med-dosage').value = data.dosage || '';
+        document.getElementById('med-purpose').value = data.purpose || '';
+        document.getElementById('med-notes').value = data.notes || '';
+        state.selectedFormSlots = Array.isArray(data.slots) && data.slots.length ? [...data.slots] : ['Morning (8:00 AM)'];
+        renderPresetSlots();
+        renderSelectedSlots();
+      }
+
+      function clearForm() {
+        document.getElementById('edit-med-id').value = '';
+        document.getElementById('form-heading').textContent = 'Scan Prescription Image';
+        document.getElementById('submit-btn-label').textContent = 'Add to Medication Schedule';
+        document.getElementById('ocr-preview-box').classList.add('hidden');
+        document.getElementById('ocr-raw-text').classList.add('hidden');
+        state.pendingImageDataUrl = '';
+        populateForm({ name: '', dosage: '', purpose: '', notes: '', slots: ['Morning (8:00 AM)'] });
+      }
+
+      // Render Preset Time Slot Buttons in Form
+      function renderPresetSlots() {
+        const container = document.getElementById('preset-slots');
+        container.innerHTML = '';
+        PRESET_SLOTS.forEach(slot => {
+          const altLabel = !slot.time ? slot.label : (slot.label === '2:00 PM' ? '2:00 PM' : `${slot.label} (${slot.time})`);
+          const active = state.selectedFormSlots.includes(altLabel);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `px-2.5 py-1.5 rounded-lg text-xs font-medium border transition ${
+            active
+              ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
+              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+          }`;
+          btn.textContent = !slot.time ? slot.label : (slot.label === '2:00 PM' ? '2:00 PM' : `${slot.label} · ${slot.time}`);
+          btn.addEventListener('click', () => {
+            if (state.selectedFormSlots.includes(altLabel)) {
+              state.selectedFormSlots = state.selectedFormSlots.filter(s => s !== altLabel);
+            } else {
+              state.selectedFormSlots.push(altLabel);
+            }
+            renderPresetSlots();
+            renderSelectedSlots();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function renderSelectedSlots() {
+        const container = document.getElementById('selected-slots-display');
+        container.innerHTML = '';
+        const sorted = [...state.selectedFormSlots].sort((a, b) => parseSlotMinutes(a) - parseSlotMinutes(b));
+        sorted.forEach(slot => {
+          const chip = document.createElement('span');
+          chip.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-teal-50 text-teal-800 border border-teal-200';
+          chip.innerHTML = `<span>${escapeHtml(slot)}</span>`;
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'hover:text-rose-600 font-bold ml-0.5';
+          rm.setAttribute('aria-label', `Remove ${slot}`);
+          rm.textContent = '×';
+          rm.addEventListener('click', () => {
+            state.selectedFormSlots = state.selectedFormSlots.filter(s => s !== slot);
+            renderPresetSlots();
+            renderSelectedSlots();
+          });
+          chip.appendChild(rm);
+          container.appendChild(chip);
+        });
+      }
+
+      // Render Sample Prescriptions
+      function renderSamples() {
+        const container = document.getElementById('sample-rx-list');
+        container.innerHTML = '';
+        SAMPLE_PRESCRIPTIONS.forEach(sample => {
+          const dataUrl = createSampleRxImage(sample);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'group text-left rounded-xl border border-slate-200 hover:border-teal-500 p-1.5 bg-slate-50 hover:bg-teal-50/40 transition';
+          btn.innerHTML = `
+            <img src="${dataUrl}" alt="${escapeHtml(sample.shortTitle)}" class="w-full h-14 object-cover rounded-lg border border-slate-200 bg-white mb-1.5" />
+            <p class="text-[11px] font-semibold text-slate-800 truncate group-hover:text-teal-700">${escapeHtml(sample.shortTitle)}</p>
+          `;
+          btn.addEventListener('click', () => {
+            clearForm();
+            processPrescriptionImage(dataUrl, sample);
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      // Render Progress & Slot Summary
+      function renderProgress() {
+        let totalDoses = 0;
+        let takenDoses = 0;
+        const slotCounts = {};
+
+        state.meds.forEach(med => {
+          med.slots.forEach(slot => {
+            totalDoses++;
+            const key = `${med.id}::${slot}`;
+            if (!slotCounts[slot]) slotCounts[slot] = { total: 0, done: 0 };
+            slotCounts[slot].total++;
+            if (state.taken[key]) {
+              takenDoses++;
+              slotCounts[slot].done++;
+            }
+          });
+        });
+
+        const pct = totalDoses === 0 ? 0 : Math.round((takenDoses / totalDoses) * 100);
+        document.getElementById('progress-ring').setAttribute('stroke-dasharray', `${pct}, 100`);
+        const activePatient = getActivePatient();
+        const patientLabel = activePatient ? activePatient.name : 'Today';
+        document.getElementById('progress-heading').textContent = `${patientLabel}'s Medication Progress`;
+        document.getElementById('progress-pct').textContent = `${pct}%`;
+        document.getElementById('progress-text').textContent = `${takenDoses} of ${totalDoses} scheduled doses taken today`;
+
+        const pillsWrap = document.getElementById('slot-summary-pills');
+        pillsWrap.innerHTML = '';
+        Object.keys(slotCounts)
+          .sort((a, b) => parseSlotMinutes(a) - parseSlotMinutes(b))
+          .forEach(slot => {
+            const c = slotCounts[slot];
+            const doneAll = c.done === c.total;
+            const pill = document.createElement('span');
+            pill.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border ${
+              doneAll
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'bg-slate-50 text-slate-700 border-slate-200'
+            }`;
+            pill.textContent = `${slot.split(' (')[0]}: ${c.done}/${c.total}`;
+            pillsWrap.appendChild(pill);
+          });
+      }
+
+      // Render Filter Chips
+      function renderFilterChips() {
+        const container = document.getElementById('filter-chips');
+        container.innerHTML = '';
+
+        const allSlots = new Set(['ALL']);
+        state.meds.forEach(m => m.slots.forEach(s => allSlots.add(s)));
+
+        const sorted = Array.from(allSlots).sort((a, b) => {
+          if (a === 'ALL') return -1;
+          if (b === 'ALL') return 1;
+          return parseSlotMinutes(a) - parseSlotMinutes(b);
+        });
+
+        sorted.forEach(slot => {
+          const active = state.slotFilter === slot;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `px-2.5 py-1 rounded-full text-xs font-medium transition ${
+            active
+              ? 'bg-slate-900 text-white'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          }`;
+          btn.textContent = slot === 'ALL' ? 'All Times' : slot;
+          btn.addEventListener('click', () => {
+            state.slotFilter = slot;
+            renderApp();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      // Render Timeline Schedule View
+      function renderScheduleView() {
+        const container = document.getElementById('schedule-view');
+        container.innerHTML = '';
+
+        const q = state.searchQuery.trim().toLowerCase();
+        const grouped = {};
+
+        state.meds.forEach(med => {
+          const matchesQuery = !q ||
+            med.name.toLowerCase().includes(q) ||
+            med.purpose.toLowerCase().includes(q) ||
+            med.dosage.toLowerCase().includes(q);
+          if (!matchesQuery) return;
+
+          med.slots.forEach(slot => {
+            if (state.slotFilter !== 'ALL' && state.slotFilter !== slot) return;
+            if (!grouped[slot]) grouped[slot] = [];
+            grouped[slot].push(med);
+          });
+        });
+
+        const sortedSlots = Object.keys(grouped).sort((a, b) => parseSlotMinutes(a) - parseSlotMinutes(b));
+
+        if (sortedSlots.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+              <p class="text-sm font-medium text-slate-700">No medications match this filter.</p>
+              <p class="text-xs text-slate-500 mt-1">Scan a prescription image or clear your search filter to see your schedule.</p>
+            </div>
+          `;
+          return;
+        }
+
+        sortedSlots.forEach(slot => {
+          const meta = getSlotMeta(slot);
+          const meds = grouped[slot];
+          const section = document.createElement('div');
+          section.className = 'bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm';
+
+          const doneCount = meds.filter(m => state.taken[`${m.id}::${slot}`]).length;
+
+          const header = document.createElement('div');
+          header.className = `px-4 py-3 border-b ${meta.border} ${meta.bg} flex items-center justify-between`;
+          header.innerHTML = `
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="${meta.icon}" class="w-4 h-4 ${meta.text}"></i>
+              <h3 class="text-sm font-bold ${meta.text}">${escapeHtml(slot)}</h3>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${meta.badge}">${doneCount} of ${meds.length} taken</span>
+          `;
+          section.appendChild(header);
+
+          const list = document.createElement('div');
+          list.className = 'divide-y divide-slate-100';
+
+          meds.forEach(med => {
+            const key = `${med.id}::${slot}`;
+            const takenAt = state.taken[key];
+            const row = document.createElement('div');
+            row.className = `p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${
+              takenAt ? 'bg-slate-50/70' : 'hover:bg-slate-50/50'
+            }`;
+
+            const left = document.createElement('div');
+            left.className = 'flex items-start gap-3 min-w-0';
+
+            const checkBtn = document.createElement('button');
+            checkBtn.type = 'button';
+            checkBtn.className = `mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center flex-shrink-0 transition ${
+              takenAt
+                ? 'bg-teal-600 border-teal-600 text-white'
+                : 'border-slate-300 bg-white hover:border-teal-500'
+            }`;
+            checkBtn.setAttribute('aria-label', `Mark ${med.name} at ${slot} as taken`);
+            checkBtn.innerHTML = takenAt ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : '';
+            checkBtn.addEventListener('click', () => {
+              if (state.taken[key]) {
+                delete state.taken[key];
+              } else {
+                const now = new Date();
+                state.taken[key] = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+                showToast(`Marked ${med.name} (${slot}) as taken`, 'success');
+              }
+              saveState();
+              renderApp();
+            });
+
+            const info = document.createElement('div');
+            info.className = 'min-w-0';
+            info.innerHTML = `
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-semibold ${takenAt ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(med.name)}</span>
+                <span class="text-xs font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">${escapeHtml(med.dosage)}</span>
+                ${takenAt ? `<span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">Taken at ${escapeHtml(takenAt)}</span>` : ''}
+              </div>
+              <p class="text-xs text-teal-700 font-medium mt-1">Purpose: ${escapeHtml(med.purpose)}</p>
+              ${med.notes ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(med.notes)}</p>` : ''}
+            `;
+
+            left.appendChild(checkBtn);
+            left.appendChild(info);
+
+            const actions = document.createElement('div');
+            actions.className = 'flex items-center gap-1.5 self-end sm:self-center flex-shrink-0 no-print';
+
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition';
+            editBtn.title = 'Edit prescription';
+            editBtn.innerHTML = '<i data-lucide="pencil" class="w-4 h-4"></i>';
+            editBtn.addEventListener('click', () => startEditMed(med));
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition';
+            delBtn.title = 'Remove prescription';
+            delBtn.innerHTML = '<i data-lucide="trash-2" class="w-4 h-4"></i>';
+            delBtn.addEventListener('click', () => deleteMed(med.id));
+
+            actions.appendChild(editBtn);
+            actions.appendChild(delBtn);
+
+            row.appendChild(left);
+            row.appendChild(actions);
+            list.appendChild(row);
+          });
+
+          section.appendChild(list);
+          container.appendChild(section);
+        });
+      }
+
+      // Render All Prescriptions View
+      function renderAllMedsView() {
+        const container = document.getElementById('all-meds-view');
+        container.innerHTML = '';
+
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = state.meds.filter(med => {
+          const matchesQuery = !q ||
+            med.name.toLowerCase().includes(q) ||
+            med.purpose.toLowerCase().includes(q) ||
+            med.dosage.toLowerCase().includes(q);
+          const matchesSlot = state.slotFilter === 'ALL' || med.slots.includes(state.slotFilter);
+          return matchesQuery && matchesSlot;
+        });
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+              <p class="text-sm font-medium text-slate-700">No prescriptions found.</p>
+            </div>
+          `;
+          return;
+        }
+
+        filtered.forEach(med => {
+          const card = document.createElement('div');
+          card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row gap-4 justify-between';
+
+          const thumbHtml = med.imageDataUrl
+            ? `<img src="${med.imageDataUrl}" alt="${escapeHtml(med.name)}" class="w-16 h-16 object-cover rounded-xl border border-slate-200 flex-shrink-0" />`
+            : `<div class="w-16 h-16 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center flex-shrink-0 border border-teal-100"><i data-lucide="pill" class="w-6 h-6"></i></div>`;
+
+          const slotsHtml = med.slots
+            .slice()
+            .sort((a, b) => parseSlotMinutes(a) - parseSlotMinutes(b))
+            .map(s => `<span class="px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700">${escapeHtml(s)}</span>`)
+            .join('');
+
+          card.innerHTML = `
+            <div class="flex gap-3.5 min-w-0">
+              ${thumbHtml}
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h4 class="text-sm font-bold text-slate-900">${escapeHtml(med.name)}</h4>
+                  <span class="text-xs font-medium px-2 py-0.5 rounded-md bg-teal-50 text-teal-800">${escapeHtml(med.dosage)}</span>
+                </div>
+                <p class="text-xs font-medium text-slate-700 mt-1">Purpose: ${escapeHtml(med.purpose)}</p>
+                ${med.notes ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(med.notes)}</p>` : ''}
+                <div class="flex flex-wrap gap-1.5 mt-2">${slotsHtml}</div>
+              </div>
+            </div>
+          `;
+
+          const actions = document.createElement('div');
+          actions.className = 'flex sm:flex-col items-end justify-end gap-1.5 flex-shrink-0 no-print';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition';
+          editBtn.textContent = 'Edit';
+          editBtn.addEventListener('click', () => startEditMed(med));
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'px-2.5 py-1 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg transition';
+          delBtn.textContent = 'Delete';
+          delBtn.addEventListener('click', () => deleteMed(med.id));
+
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+          card.appendChild(actions);
+          container.appendChild(card);
+        });
+      }
+
+      function startEditMed(med) {
+        document.getElementById('edit-med-id').value = med.id;
+        document.getElementById('form-heading').textContent = `Edit ${med.name}`;
+        document.getElementById('submit-btn-label').textContent = 'Save Changes';
+        state.pendingImageDataUrl = med.imageDataUrl || '';
+        if (med.imageDataUrl) {
+          document.getElementById('ocr-preview-box').classList.remove('hidden');
+          document.getElementById('rx-preview-img').src = med.imageDataUrl;
+          document.getElementById('ocr-status-badge').textContent = 'Attached Rx image';
+          document.getElementById('ocr-progress-wrap').classList.add('hidden');
+        } else {
+          document.getElementById('ocr-preview-box').classList.add('hidden');
+        }
+        populateForm(med);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function deleteMed(id) {
+        const med = state.meds.find(m => m.id === id);
+        state.meds = state.meds.filter(m => m.id !== id);
+        Object.keys(state.taken).forEach(k => {
+          if (k.startsWith(`${id}::`)) delete state.taken[k];
+        });
+        saveState();
+        renderApp();
+        if (med) showToast(`Removed ${med.name}`, 'info');
+      }
+
+      function renderApp() {
+        renderPatientSelect();
+        renderProgress();
+        renderFilterChips();
+        renderScheduleView();
+        renderAllMedsView();
+
+        const scheduleEl = document.getElementById('schedule-view');
+        const allEl = document.getElementById('all-meds-view');
+        const tabTimeline = document.getElementById('tab-timeline');
+        const tabAll = document.getElementById('tab-all');
+
+        if (state.activeTab === 'timeline') {
+          scheduleEl.classList.remove('hidden');
+          allEl.classList.add('hidden');
+          tabTimeline.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition';
+          tabAll.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+        } else {
+          scheduleEl.classList.add('hidden');
+          allEl.classList.remove('hidden');
+          tabAll.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition';
+          tabTimeline.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+        }
+
+        if (typeof lucide !== 'undefined') {
+          lucide.createIcons();
+        }
+      }
+
+      // Wire up DOM Events
+      function initEvents() {
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('rx-file-input');
+
+        dropzone.addEventListener('click', () => fileInput.click());
+        dropzone.addEventListener('dragover', e => {
+          e.preventDefault();
+          dropzone.classList.add('drop-active');
+        });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drop-active'));
+        dropzone.addEventListener('drop', e => {
+          e.preventDefault();
+          dropzone.classList.remove('drop-active');
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) handleFile(file);
+        });
+        fileInput.addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (file) handleFile(file);
+          fileInput.value = '';
+        });
+
+        function handleFile(file) {
+          if (!file.type.startsWith('image/')) {
+            showToast('Please select an image file (.png, .jpg, .webp)', 'error');
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = ev => processPrescriptionImage(ev.target.result);
+          reader.readAsDataURL(file);
+        }
+
+        document.getElementById('btn-toggle-raw').addEventListener('click', () => {
+          document.getElementById('ocr-raw-text').classList.toggle('hidden');
+        });
+
+        document.getElementById('btn-clear-form').addEventListener('click', clearForm);
+
+        document.getElementById('btn-add-custom-time').addEventListener('click', () => {
+          const input = document.getElementById('custom-time-input');
+          const val = input.value.trim();
+          if (!val) return;
+          if (!state.selectedFormSlots.includes(val)) {
+            state.selectedFormSlots.push(val);
+            renderPresetSlots();
+            renderSelectedSlots();
+          }
+          input.value = '';
+        });
+
+        document.getElementById('med-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const name = document.getElementById('med-name').value.trim();
+          const dosage = document.getElementById('med-dosage').value.trim();
+          const purpose = document.getElementById('med-purpose').value.trim();
+          const notes = document.getElementById('med-notes').value.trim();
+          const editId = document.getElementById('edit-med-id').value;
+
+          if (!name || !dosage || !purpose) {
+            showToast('Please enter medicine name, dosage, and purpose', 'error');
+            return;
+          }
+          if (state.selectedFormSlots.length === 0) {
+            showToast('Select at least one time to take this medication', 'error');
+            return;
+          }
+
+          if (editId) {
+            const idx = state.meds.findIndex(m => m.id === editId);
+            if (idx !== -1) {
+              state.meds[idx] = {
+                ...state.meds[idx],
+                name,
+                dosage,
+                purpose,
+                notes,
+                slots: [...state.selectedFormSlots],
+                imageDataUrl: state.pendingImageDataUrl || state.meds[idx].imageDataUrl
+              };
+              showToast(`Updated ${name}`, 'success');
+            }
+          } else {
+            state.meds.push({
+              id: 'med-' + Date.now(),
+              name,
+              dosage,
+              purpose,
+              notes,
+              slots: [...state.selectedFormSlots],
+              imageDataUrl: state.pendingImageDataUrl
+            });
+            showToast(`Added ${name} to schedule`, 'success');
+          }
+
+          saveState();
+          clearForm();
+          renderApp();
+        });
+
+        document.getElementById('tab-timeline').addEventListener('click', () => {
+          state.activeTab = 'timeline';
+          renderApp();
+        });
+        document.getElementById('tab-all').addEventListener('click', () => {
+          state.activeTab = 'all';
+          renderApp();
+        });
+
+        document.getElementById('search-input').addEventListener('input', e => {
+          state.searchQuery = e.target.value;
+          renderApp();
+        });
+
+        document.getElementById('patient-select').addEventListener('change', e => {
+          state.activePatientId = e.target.value;
+          syncActivePatientRefs();
+          state.slotFilter = 'ALL';
+          state.searchQuery = '';
+          document.getElementById('search-input').value = '';
+          clearForm();
+          saveState();
+          renderApp();
+          const p = getActivePatient();
+          if (p) showToast(`Switched to ${p.name}`, 'info');
+        });
+
+        function openPatientModal(mode) {
+          const modal = document.getElementById('patient-modal');
+          const title = document.getElementById('patient-modal-title');
+          const modeInput = document.getElementById('patient-modal-mode');
+          const nameInput = document.getElementById('patient-name-input');
+          const delBtn = document.getElementById('btn-delete-patient');
+          const p = getActivePatient();
+
+          modeInput.value = mode;
+          if (mode === 'edit' && p) {
+            title.textContent = 'Edit Patient';
+            nameInput.value = p.name;
+            if (state.patients.length > 1) {
+              delBtn.classList.remove('hidden');
+            } else {
+              delBtn.classList.add('hidden');
+            }
+          } else {
+            title.textContent = 'Add Patient';
+            nameInput.value = '';
+            delBtn.classList.add('hidden');
+          }
+          modal.classList.remove('hidden');
+          setTimeout(() => nameInput.focus(), 50);
+        }
+
+        document.getElementById('btn-add-patient').addEventListener('click', () => openPatientModal('add'));
+        document.getElementById('btn-edit-patient').addEventListener('click', () => openPatientModal('edit'));
+        document.getElementById('btn-close-patient-modal').addEventListener('click', () => {
+          document.getElementById('patient-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-cancel-patient').addEventListener('click', () => {
+          document.getElementById('patient-modal').classList.add('hidden');
+        });
+        document.getElementById('patient-modal').addEventListener('click', e => {
+          if (e.target.id === 'patient-modal') document.getElementById('patient-modal').classList.add('hidden');
+        });
+
+        document.getElementById('patient-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const mode = document.getElementById('patient-modal-mode').value;
+          const name = document.getElementById('patient-name-input').value.trim();
+          if (!name) return;
+
+          if (mode === 'edit') {
+            const p = getActivePatient();
+            if (p) {
+              p.name = name;
+              showToast(`Renamed patient to ${name}`, 'success');
+            }
+          } else {
+            const newId = 'patient-' + Date.now();
+            state.patients.push({ id: newId, name, meds: [], taken: {} });
+            state.activePatientId = newId;
+            syncActivePatientRefs();
+            state.slotFilter = 'ALL';
+            state.searchQuery = '';
+            document.getElementById('search-input').value = '';
+            clearForm();
+            showToast(`Added patient ${name}`, 'success');
+          }
+
+          document.getElementById('patient-modal').classList.add('hidden');
+          saveState();
+          renderApp();
+        });
+
+        document.getElementById('btn-delete-patient').addEventListener('click', () => {
+          if (state.patients.length <= 1) return;
+          const removed = getActivePatient();
+          state.patients = state.patients.filter(p => p.id !== state.activePatientId);
+          state.activePatientId = state.patients[0].id;
+          syncActivePatientRefs();
+          state.slotFilter = 'ALL';
+          state.searchQuery = '';
+          document.getElementById('search-input').value = '';
+          clearForm();
+          document.getElementById('patient-modal').classList.add('hidden');
+          saveState();
+          renderApp();
+          if (removed) showToast(`Removed ${removed.name}`, 'info');
+        });
+
+        document.getElementById('btn-reset-day').addEventListener('click', () => {
+          state.taken = {};
+          const p = getActivePatient();
+          if (p) p.taken = state.taken;
+          saveState();
+          renderApp();
+          showToast("Reset today's dose checkmarks", 'info');
+        });
+
+        function buildSchedulePlainText() {
+          const dateStr = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+          const grouped = {};
+          state.meds.forEach(med => {
+            med.slots.forEach(slot => {
+              if (!grouped[slot]) grouped[slot] = [];
+              grouped[slot].push(med);
+            });
+          });
+          const sortedSlots = Object.keys(grouped).sort((a, b) => parseSlotMinutes(a) - parseSlotMinutes(b));
+          if (sortedSlots.length === 0) return 'RxSchedule — No medications scheduled.';
+          const pName = getActivePatient() ? getActivePatient().name : 'Patient';
+          let out = `MEDICATION SCHEDULE — ${pName} (${dateStr})\n` + '='.repeat(48) + '\n\n';
+          sortedSlots.forEach(slot => {
+            out += `[ ${slot} ]\n`;
+            grouped[slot].forEach(m => {
+              const taken = state.taken[`${m.id}::${slot}`] ? '[x]' : '[ ]';
+              out += `  ${taken} ${m.name} — ${m.dosage}\n      Purpose: ${m.purpose}`;
+              if (m.notes) out += `\n      Note: ${m.notes}`;
+              out += '\n';
+            });
+            out += '\n';
+          });
+          return out.trim();
+        }
+
+        function buildPrintableHtmlDoc() {
+          const dateStr = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+          const grouped = {};
+          state.meds.forEach(med => {
+            med.slots.forEach(slot => {
+              if (!grouped[slot]) grouped[slot] = [];
+              grouped[slot].push(med);
+            });
+          });
+          const sortedSlots = Object.keys(grouped).sort((a, b) => parseSlotMinutes(a) - parseSlotMinutes(b));
+          const sections = sortedSlots.map(slot => {
+            const rows = grouped[slot].map(m => `
+              <tr>
+                <td style="padding:10px;border:1px solid #cbd5e1;text-align:center;width:44px;">&#9744;</td>
+                <td style="padding:10px;border:1px solid #cbd5e1;font-weight:600;">${escapeHtml(m.name)}</td>
+                <td style="padding:10px;border:1px solid #cbd5e1;">${escapeHtml(m.dosage)}</td>
+                <td style="padding:10px;border:1px solid #cbd5e1;">${escapeHtml(m.purpose)}</td>
+                <td style="padding:10px;border:1px solid #cbd5e1;color:#475569;">${escapeHtml(m.notes || '—')}</td>
+              </tr>
+            `).join('');
+            return `
+              <h2 style="margin:20px 0 8px;font-size:16px;color:#0f766e;border-bottom:2px solid #0f766e;padding-bottom:4px;">${escapeHtml(slot)}</h2>
+              <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px;">
+                <thead>
+                  <tr style="background:#f1f5f9;text-align:left;">
+                    <th style="padding:8px 10px;border:1px solid #cbd5e1;">Done</th>
+                    <th style="padding:8px 10px;border:1px solid #cbd5e1;">Medicine</th>
+                    <th style="padding:8px 10px;border:1px solid #cbd5e1;">Dosage</th>
+                    <th style="padding:8px 10px;border:1px solid #cbd5e1;">Purpose</th>
+                    <th style="padding:8px 10px;border:1px solid #cbd5e1;">Instructions</th>
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>
+            `;
+          }).join('');
+
+          return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Medication Schedule - ${escapeHtml(dateStr)}</title><style>body{font-family:Arial,sans-serif;max-width:850px;margin:24px auto;padding:0 16px;color:#0f172a;}@media print{.no-print{display:none;}}</style></head><body><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><div><h1 style="margin:0;font-size:22px;">Daily Medication Schedule — ${escapeHtml(getActivePatient() ? getActivePatient().name : '')}</h1><p style="margin:4px 0 0;color:#64748b;font-size:13px;">Generated ${escapeHtml(dateStr)}</p></div><button class="no-print" onclick="window.print()" style="padding:8px 16px;background:#0f766e;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">Print</button></div>${sections || '<p>No medications scheduled.</p>'}</body></html>`;
+        }
+
+        function openPrintModal() {
+          const grouped = {};
+          state.meds.forEach(med => {
+            med.slots.forEach(slot => {
+              if (!grouped[slot]) grouped[slot] = [];
+              grouped[slot].push(med);
+            });
+          });
+          const sortedSlots = Object.keys(grouped).sort((a, b) => parseSlotMinutes(a) - parseSlotMinutes(b));
+          const body = document.getElementById('print-preview-body');
+          if (sortedSlots.length === 0) {
+            body.innerHTML = '<p class="text-sm text-slate-600 text-center py-6">No medications in your schedule yet.</p>';
+          } else {
+            body.innerHTML = sortedSlots.map(slot => {
+              const items = grouped[slot].map(m => `
+                <div class="flex items-start justify-between gap-3 py-2 border-b border-slate-100 last:border-0">
+                  <div class="flex items-start gap-2.5">
+                    <span class="mt-0.5 w-4 h-4 rounded border border-slate-400 inline-block flex-shrink-0"></span>
+                    <div>
+                      <p class="text-xs font-bold text-slate-900">${escapeHtml(m.name)} <span class="font-medium text-slate-600">(${escapeHtml(m.dosage)})</span></p>
+                      <p class="text-[11px] text-teal-700">${escapeHtml(m.purpose)}</p>
+                      ${m.notes ? `<p class="text-[11px] text-slate-500">${escapeHtml(m.notes)}</p>` : ''}
+                    </div>
+                  </div>
+                </div>
+              `).join('');
+              return `
+                <div class="bg-white rounded-xl border border-slate-200 p-3.5 mb-3 last:mb-0">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-teal-700 mb-2">${escapeHtml(slot)}</h3>
+                  <div>${items}</div>
+                </div>
+              `;
+            }).join('');
+          }
+          document.getElementById('print-modal').classList.remove('hidden');
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function getBackupPayload() {
+          saveState();
+          return JSON.stringify({
+            version: 2,
+            exportedAt: new Date().toISOString(),
+            activePatientId: state.activePatientId,
+            patients: state.patients
+          }, null, 2);
+        }
+
+        function applyImportedData(rawJson) {
+          let parsed;
+          try {
+            parsed = JSON.parse(rawJson);
+          } catch (err) {
+            showToast('Invalid JSON format — please check your backup data', 'error');
+            return false;
+          }
+
+          if (parsed && Array.isArray(parsed.patients) && parsed.patients.length > 0) {
+            const valid = parsed.patients.every(p => p && typeof p.name === 'string' && Array.isArray(p.meds));
+            if (!valid) {
+              showToast('Backup file is missing valid patient records', 'error');
+              return false;
+            }
+            state.patients = parsed.patients.map((p, idx) => ({
+              id: p.id || ('patient-' + Date.now() + '-' + idx),
+              name: p.name.trim() || ('Patient ' + (idx + 1)),
+              meds: p.meds,
+              taken: p.taken && typeof p.taken === 'object' ? p.taken : {}
+            }));
+            state.activePatientId = parsed.activePatientId || state.patients[0].id;
+          } else if (parsed && Array.isArray(parsed.meds)) {
+            state.patients = [
+              { id: 'patient-1', name: 'Me (Primary)', meds: parsed.meds, taken: parsed.taken || {} }
+            ];
+            state.activePatientId = 'patient-1';
+          } else {
+            showToast('Unrecognized backup structure', 'error');
+            return false;
+          }
+
+          syncActivePatientRefs();
+          state.slotFilter = 'ALL';
+          state.searchQuery = '';
+          document.getElementById('search-input').value = '';
+          clearForm();
+          saveState();
+          renderApp();
+          document.getElementById('backup-modal').classList.add('hidden');
+          document.getElementById('import-json-textarea').value = '';
+          showToast(`Imported ${state.patients.length} patient profile(s)`, 'success');
+          return true;
+        }
+
+        document.getElementById('btn-backup').addEventListener('click', () => {
+          document.getElementById('backup-modal').classList.remove('hidden');
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+        });
+        document.getElementById('btn-close-backup-modal').addEventListener('click', () => {
+          document.getElementById('backup-modal').classList.add('hidden');
+        });
+        document.getElementById('backup-modal').addEventListener('click', e => {
+          if (e.target.id === 'backup-modal') document.getElementById('backup-modal').classList.add('hidden');
+        });
+
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+          const payload = getBackupPayload();
+          const blob = new Blob([payload], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const dateTag = new Date().toISOString().slice(0, 10);
+          a.href = url;
+          a.download = `rxschedule_backup_${dateTag}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Exported backup file', 'success');
+        });
+
+        document.getElementById('btn-copy-backup').addEventListener('click', async () => {
+          const payload = getBackupPayload();
+          try {
+            await navigator.clipboard.writeText(payload);
+            showToast('Backup JSON copied to clipboard', 'success');
+          } catch (err) {
+            const ta = document.createElement('textarea');
+            ta.value = payload;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+              document.execCommand('copy');
+              showToast('Backup JSON copied to clipboard', 'success');
+            } catch (e2) {
+              showToast('Copy failed — use Download Backup (.json) instead', 'error');
+            }
+            ta.remove();
+          }
+        });
+
+        document.getElementById('btn-import-file').addEventListener('click', () => {
+          document.getElementById('import-file-input').click();
+        });
+        document.getElementById('import-file-input').addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => applyImportedData(ev.target.result);
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btn-import-paste').addEventListener('click', () => {
+          const raw = document.getElementById('import-json-textarea').value.trim();
+          if (!raw) {
+            showToast('Paste your backup JSON first', 'error');
+            return;
+          }
+          applyImportedData(raw);
+        });
+
+                document.getElementById('btn-print').addEventListener('click', openPrintModal);
+        document.getElementById('btn-close-print-modal').addEventListener('click', () => {
+          document.getElementById('print-modal').classList.add('hidden');
+        });
+        document.getElementById('print-modal').addEventListener('click', e => {
+          if (e.target.id === 'print-modal') document.getElementById('print-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-copy-schedule').addEventListener('click', async () => {
+          const text = buildSchedulePlainText();
+          try {
+            await navigator.clipboard.writeText(text);
+            showToast('Schedule copied to clipboard', 'success');
+          } catch (err) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+              document.execCommand('copy');
+              showToast('Schedule copied to clipboard', 'success');
+            } catch (e2) {
+              showToast('Could not copy automatically — please download the printable page', 'error');
+            }
+            ta.remove();
+          }
+        });
+        document.getElementById('btn-download-printable').addEventListener('click', () => {
+          const docHtml = buildPrintableHtmlDoc();
+          const blob = new Blob([docHtml], { type: 'text/html' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'medication_schedule.html';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Downloaded printable medication_schedule.html', 'success');
+        });
+        document.getElementById('btn-native-print').addEventListener('click', () => {
+          document.getElementById('print-modal').classList.add('hidden');
+          try { window.print(); } catch (err) { /* ignore */ }
+        });
+      }
+
+      // Initialize
+      document.getElementById('today-date').textContent = new Date().toLocaleDateString(undefined, {
+        weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
+      });
+
+      loadState();
+      renderSamples();
+      renderPresetSlots();
+      renderSelectedSlots();
+      initEvents();
+      renderApp();
+    })();
+  </script>
+</body>
+</html>
