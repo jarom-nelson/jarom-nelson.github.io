@@ -209,28 +209,56 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <!-- Left Column: Prescription Image Scanner & Editor -->
       <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm no-print">
-        <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center justify-between mb-3">
           <div class="flex items-center gap-2">
             <i data-lucide="scan-line" class="w-5 h-5 text-teal-600"></i>
-            <h2 id="form-heading" class="text-base font-semibold text-slate-900">Scan Prescription Image</h2>
+            <h2 id="form-heading" class="text-base font-semibold text-slate-900">Add Prescription</h2>
           </div>
           <button id="btn-clear-form" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-800">Clear</button>
         </div>
 
-        <!-- Upload Dropzone -->
-        <div id="dropzone" class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center cursor-pointer hover:border-teal-500 hover:bg-teal-50/40 transition">
-          <input id="rx-file-input" type="file" accept="image/*" class="hidden" />
-          <div class="w-10 h-10 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-2.5">
-            <i data-lucide="upload" class="w-5 h-5"></i>
-          </div>
-          <p class="text-sm font-medium text-slate-800">Drop prescription image here or <span class="text-teal-600 underline">browse</span></p>
-          <p class="text-xs text-slate-500 mt-1">Extracts medicine name, dosage, schedule &amp; purpose</p>
+        <!-- Input Mode Tabs: Scan Image vs Paste Text -->
+        <div class="grid grid-cols-2 p-1 bg-slate-100 rounded-xl mb-4">
+          <button id="mode-tab-image" type="button" class="py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1.5">
+            <i data-lucide="image" class="w-3.5 h-3.5"></i>
+            <span>Scan Image</span>
+          </button>
+          <button id="mode-tab-text" type="button" class="py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
+            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
+            <span>Paste Text</span>
+          </button>
         </div>
 
-        <!-- Sample Prescriptions to Test -->
-        <div class="mt-4">
-          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2">Or test with a sample prescription label</p>
-          <div id="sample-rx-list" class="grid grid-cols-3 gap-2"></div>
+        <!-- Image Upload Panel -->
+        <div id="image-input-panel">
+          <!-- Upload Dropzone -->
+          <div id="dropzone" class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center cursor-pointer hover:border-teal-500 hover:bg-teal-50/40 transition">
+            <input id="rx-file-input" type="file" accept="image/*" class="hidden" />
+            <div class="w-10 h-10 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-2.5">
+              <i data-lucide="upload" class="w-5 h-5"></i>
+            </div>
+            <p class="text-sm font-medium text-slate-800">Drop prescription image here or <span class="text-teal-600 underline">browse</span></p>
+            <p class="text-xs text-slate-500 mt-1">Extracts medicine name, dosage, schedule &amp; purpose</p>
+          </div>
+
+          <!-- Sample Prescriptions to Test -->
+          <div class="mt-4">
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2">Or test with a sample prescription label</p>
+            <div id="sample-rx-list" class="grid grid-cols-3 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Paste Text Panel -->
+        <div id="text-input-panel" class="hidden">
+          <label for="rx-paste-textarea" class="block text-xs font-semibold text-slate-700 mb-1.5">Paste from email, patient portal, or doctor's instructions</label>
+          <textarea id="rx-paste-textarea" rows="4" placeholder="Example: Take Metformin 500 mg (1 tablet) twice daily with breakfast and dinner for blood sugar control." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-slate-50/50"></textarea>
+          <div class="flex items-center justify-between gap-2 mt-2">
+            <button id="btn-sample-paste" type="button" class="text-xs text-teal-700 hover:underline font-medium">Try sample portal note</button>
+            <button id="btn-extract-text" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-800 hover:bg-slate-900 rounded-lg transition">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>Extract Details</span>
+            </button>
+          </div>
         </div>
 
         <!-- Image Preview & OCR Status -->
@@ -700,12 +728,17 @@
 
         // 3. Extract Purpose
         let purpose = '';
-        const purposeLine = lines.find(l => /purpose|for:|indication/i.test(l));
+        const purposeLine = lines.find(l => /^(?:purpose|for|indication)\s*:/i.test(l));
         if (purposeLine) {
           purpose = purposeLine.replace(/^(?:purpose|for|indication)\s*:?\s*/i, '').trim();
-        } else if (name) {
-          const matchKey = knownKeys.find(k => name.toLowerCase().includes(k));
-          if (matchKey) purpose = KNOWN_MED_PURPOSES[matchKey];
+        } else {
+          const inlineFor = text.match(/\b(?:for|to treat)\s+([a-zA-Z0-9\s,/-]{3,45}?)(?:\.|\n|$|;)/i);
+          if (inlineFor && !/\b(?:breakfast|lunch|dinner|days?|weeks?|mouth|water|food)\b/i.test(inlineFor[1])) {
+            purpose = inlineFor[1].trim();
+          } else if (name) {
+            const matchKey = knownKeys.find(k => name.toLowerCase().includes(k));
+            if (matchKey) purpose = KNOWN_MED_PURPOSES[matchKey];
+          }
         }
 
         // 4. Extract Schedule Slots
@@ -829,7 +862,9 @@
 
       function clearForm() {
         document.getElementById('edit-med-id').value = '';
-        document.getElementById('form-heading').textContent = 'Scan Prescription Image';
+        document.getElementById('form-heading').textContent = 'Add Prescription';
+        const pasteBox = document.getElementById('rx-paste-textarea');
+        if (pasteBox) pasteBox.value = '';
         document.getElementById('submit-btn-label').textContent = 'Add to Medication Schedule';
         document.getElementById('ocr-preview-box').classList.add('hidden');
         document.getElementById('ocr-raw-text').classList.add('hidden');
@@ -1287,6 +1322,43 @@
 
         document.getElementById('btn-toggle-raw').addEventListener('click', () => {
           document.getElementById('ocr-raw-text').classList.toggle('hidden');
+        });
+
+        function setInputMode(mode) {
+          const imgPanel = document.getElementById('image-input-panel');
+          const txtPanel = document.getElementById('text-input-panel');
+          const tabImg = document.getElementById('mode-tab-image');
+          const tabTxt = document.getElementById('mode-tab-text');
+          if (mode === 'text') {
+            imgPanel.classList.add('hidden');
+            txtPanel.classList.remove('hidden');
+            tabTxt.className = 'py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1.5';
+            tabImg.className = 'py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5';
+          } else {
+            txtPanel.classList.add('hidden');
+            imgPanel.classList.remove('hidden');
+            tabImg.className = 'py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1.5';
+            tabTxt.className = 'py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5';
+          }
+        }
+
+        document.getElementById('mode-tab-image').addEventListener('click', () => setInputMode('image'));
+        document.getElementById('mode-tab-text').addEventListener('click', () => setInputMode('text'));
+
+        document.getElementById('btn-sample-paste').addEventListener('click', () => {
+          document.getElementById('rx-paste-textarea').value =
+            'Rx: Omeprazole 20 mg (1 capsule)\nTake 1 capsule every morning before breakfast for acid reflux.\nNote: Swallow whole 30 minutes before your first meal.';
+        });
+
+        document.getElementById('btn-extract-text').addEventListener('click', () => {
+          const raw = document.getElementById('rx-paste-textarea').value.trim();
+          if (!raw) {
+            showToast('Paste some prescription text first', 'error');
+            return;
+          }
+          const parsed = parsePrescriptionText(raw);
+          populateForm(parsed);
+          showToast('Extracted prescription details — review and click Add', 'success');
         });
 
         document.getElementById('btn-clear-form').addEventListener('click', clearForm);
