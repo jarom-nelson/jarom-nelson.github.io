@@ -148,8 +148,12 @@
       <div class="p-5 space-y-5">
         <!-- Export Section -->
         <div class="bg-slate-50 rounded-xl border border-slate-200 p-4">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Export to Move Devices</h3>
-          <p class="text-xs text-slate-500 mb-3">Saves all patient profiles, prescriptions, schedules, and today's checkmarks.</p>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Export Patient Schedule</h3>
+          <p class="text-xs text-slate-500 mb-3">Choose a patient to export their prescriptions, schedule, and checkmarks so you can send the file to them.</p>
+          <div class="mb-3">
+            <label for="export-patient-select" class="block text-xs font-semibold text-slate-700 mb-1">Patient to Export</label>
+            <select id="export-patient-select" class="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+          </div>
           <div class="flex flex-wrap gap-2">
             <button id="btn-export-json" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition">
               <i data-lucide="download" class="w-3.5 h-3.5"></i>
@@ -165,7 +169,7 @@
         <!-- Import Section -->
         <div class="bg-slate-50 rounded-xl border border-slate-200 p-4">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Import from Another Browser or Device</h3>
-          <p class="text-xs text-slate-500 mb-3">Upload a previously exported <code>.json</code> file or paste your backup JSON below.</p>
+          <p class="text-xs text-slate-500 mb-3">Upload a patient's <code>.json</code> file or paste the exported JSON below to load their schedule on this device.</p>
           <input id="import-file-input" type="file" accept=".json,application/json" class="hidden" />
           <button id="btn-import-file" type="button" class="w-full py-2 px-3 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition flex items-center justify-center gap-1.5 mb-3">
             <i data-lucide="upload" class="w-3.5 h-3.5"></i>
@@ -1571,13 +1575,38 @@
           if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
+        function getSelectedExportPatient() {
+          const sel = document.getElementById('export-patient-select');
+          const targetId = sel && sel.value ? sel.value : state.activePatientId;
+          return state.patients.find(p => p.id === targetId) || getActivePatient();
+        }
+
+        function renderExportPatientSelect() {
+          const sel = document.getElementById('export-patient-select');
+          if (!sel) return;
+          sel.innerHTML = '';
+          state.patients.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.id;
+            opt.textContent = `${p.name} (${p.meds.length} prescription${p.meds.length === 1 ? '' : 's'})`;
+            if (p.id === state.activePatientId) opt.selected = true;
+            sel.appendChild(opt);
+          });
+        }
+
         function getBackupPayload() {
           saveState();
+          const patient = getSelectedExportPatient();
           return JSON.stringify({
-            version: 2,
+            version: 3,
+            type: 'single_patient',
             exportedAt: new Date().toISOString(),
-            activePatientId: state.activePatientId,
-            patients: state.patients
+            patient: {
+              id: patient.id,
+              name: patient.name,
+              meds: patient.meds,
+              taken: patient.taken || {}
+            }
           }, null, 2);
         }
 
@@ -1590,7 +1619,32 @@
             return false;
           }
 
-          if (parsed && Array.isArray(parsed.patients) && parsed.patients.length > 0) {
+          let toastMsg = '';
+          if (parsed && parsed.patient && typeof parsed.patient.name === 'string' && Array.isArray(parsed.patient.meds)) {
+            const imp = parsed.patient;
+            const cleanName = imp.name.trim() || 'Imported Patient';
+            const existingIdx = state.patients.findIndex(p => p.id === imp.id);
+            if (existingIdx !== -1) {
+              state.patients[existingIdx] = {
+                id: state.patients[existingIdx].id,
+                name: cleanName,
+                meds: imp.meds,
+                taken: imp.taken && typeof imp.taken === 'object' ? imp.taken : {}
+              };
+              state.activePatientId = state.patients[existingIdx].id;
+              toastMsg = `Updated ${cleanName}'s schedule (${imp.meds.length} prescriptions)`;
+            } else {
+              const newId = imp.id || ('patient-' + Date.now());
+              state.patients.push({
+                id: newId,
+                name: cleanName,
+                meds: imp.meds,
+                taken: imp.taken && typeof imp.taken === 'object' ? imp.taken : {}
+              });
+              state.activePatientId = newId;
+              toastMsg = `Imported ${cleanName}'s schedule (${imp.meds.length} prescriptions)`;
+            }
+          } else if (parsed && Array.isArray(parsed.patients) && parsed.patients.length > 0) {
             const valid = parsed.patients.every(p => p && typeof p.name === 'string' && Array.isArray(p.meds));
             if (!valid) {
               showToast('Backup file is missing valid patient records', 'error');
@@ -1603,11 +1657,12 @@
               taken: p.taken && typeof p.taken === 'object' ? p.taken : {}
             }));
             state.activePatientId = parsed.activePatientId || state.patients[0].id;
+            toastMsg = `Imported ${state.patients.length} patient profile(s)`;
           } else if (parsed && Array.isArray(parsed.meds)) {
-            state.patients = [
-              { id: 'patient-1', name: 'Me (Primary)', meds: parsed.meds, taken: parsed.taken || {} }
-            ];
-            state.activePatientId = 'patient-1';
+            const newId = 'patient-' + Date.now();
+            state.patients.push({ id: newId, name: 'Imported Schedule', meds: parsed.meds, taken: parsed.taken || {} });
+            state.activePatientId = newId;
+            toastMsg = `Imported ${parsed.meds.length} prescription(s)`;
           } else {
             showToast('Unrecognized backup structure', 'error');
             return false;
@@ -1622,11 +1677,12 @@
           renderApp();
           document.getElementById('backup-modal').classList.add('hidden');
           document.getElementById('import-json-textarea').value = '';
-          showToast(`Imported ${state.patients.length} patient profile(s)`, 'success');
+          showToast(toastMsg, 'success');
           return true;
         }
 
         document.getElementById('btn-backup').addEventListener('click', () => {
+          renderExportPatientSelect();
           document.getElementById('backup-modal').classList.remove('hidden');
           if (typeof lucide !== 'undefined') lucide.createIcons();
         });
@@ -1644,7 +1700,9 @@
           const a = document.createElement('a');
           const dateTag = new Date().toISOString().slice(0, 10);
           a.href = url;
-          a.download = `rxschedule_backup_${dateTag}.json`;
+          const p = getSelectedExportPatient();
+          const slug = (p ? p.name : 'patient').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'patient';
+          a.download = `rxschedule_${slug}_${dateTag}.json`;
           document.body.appendChild(a);
           a.click();
           a.remove();
