@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAFe Study Station (AI-Empowered workbook edition)</title>
+<style>
+:root{
+  --paper:#eef1f4; --panel:#ffffff; --ink:#1b2a41; --muted:#56657c; --rule:#cfd6df;
+  --ok:#2f7d4f; --bad:#b83b32; --focus:#2f5fa8;
+  --display:"Bahnschrift","DIN Alternate","DIN 2014","Segoe UI Semibold","Arial Narrow",sans-serif;
+  --body:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.55}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:600;line-height:1.2;margin:0}
+h2{font-size:1.75rem;letter-spacing:-.01em}
+h3{font-size:1.25rem}
+h4{font-size:1.05rem;margin:1.4em 0 .4em}
+p{margin:.5em 0}
+.small{font-size:.85rem;color:var(--muted)}
+
+/* ---------- top bar: the line of stops ---------- */
+header{background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
+.bar{max-width:1160px;margin:0 auto;padding:.7rem 1.25rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.brand{font-family:var(--display);font-size:1.3rem;font-weight:600;display:flex;align-items:center;gap:.55rem;white-space:nowrap}
+.brand .roundel{width:26px;height:26px;border-radius:50%;border:5px solid #e09a2c;background:var(--ink);position:relative}
+.brand .roundel::after{content:"";position:absolute;left:-9px;right:-9px;top:50%;height:6px;margin-top:-3px;background:#0f7c8c;border-radius:2px}
+nav{flex:1;display:flex;align-items:center;position:relative;min-width:280px}
+nav::before{content:"";position:absolute;left:12px;right:12px;top:50%;height:4px;margin-top:-2px;background:#3b4d68;border-radius:2px}
+nav button{position:relative;z-index:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.2rem .5rem;flex:1;color:#c9d3e0;font-size:.82rem}
+nav button .dot{width:16px;height:16px;border-radius:50%;background:var(--ink);border:4px solid #8a9bb3}
+nav button[aria-current="page"]{color:#fff}
+nav button[aria-current="page"] .dot{border-color:#e09a2c;background:#fff;transform:scale(1.25)}
+nav button:hover .dot{border-color:#fff}
+
+main{max-width:1160px;margin:0 auto;padding:1.75rem 1.25rem 4rem}
+.view{display:none}
+.view.on{display:block}
+.lead{font-size:1.05rem;color:var(--muted);max-width:62ch}
+
+/* ---------- metro map (the memorable thing) ---------- */
+.map{margin:1.5rem 0 2rem;background:var(--panel);border-radius:14px;padding:1.5rem 1.5rem .75rem;border:1px solid var(--rule)}
+.mapline{display:grid;grid-template-columns:200px 1fr;gap:1rem;align-items:start;padding:.65rem 0 1.1rem}
+.mapline + .mapline{border-top:1px dashed var(--rule)}
+.linename{font-family:var(--display);font-size:.98rem;font-weight:600;display:flex;gap:.55rem;align-items:center;padding-top:.15rem}
+.linename i{flex:none;width:30px;height:22px;border-radius:5px;color:#fff;font-style:normal;font-size:.8rem;display:grid;place-items:center}
+.track{position:relative;display:flex;justify-content:space-between;gap:.5rem}
+.track::before{content:"";position:absolute;left:14px;right:14px;top:12px;height:7px;border-radius:4px;background:var(--lc)}
+.stn{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;background:none;border:0;padding:0;min-width:0}
+.stn .ring{width:31px;height:31px;border-radius:50%;background:#fff;border:5px solid var(--lc);display:grid;place-items:center;transition:transform .15s}
+.stn .fill{width:15px;height:15px;border-radius:50%;background:conic-gradient(var(--lc) calc(var(--m)*1%), #e4e8ee 0)}
+.stn:hover .ring{transform:scale(1.15)}
+.stn .nm{font-size:.8rem;line-height:1.25;margin-top:.4rem;max-width:15ch;color:var(--ink)}
+.stn .pct{font-family:var(--display);font-size:.75rem;color:var(--muted)}
+.legend{display:flex;gap:1.5rem;flex-wrap:wrap;font-size:.82rem;color:var(--muted);padding:.5rem 0}
+.legend span{display:inline-flex;align-items:center;gap:.4rem}
+
+.grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:1.5rem}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:1.25rem 1.4rem}
+.panel h3{margin-bottom:.5rem}
+.stat{font-family:var(--display);font-size:2rem;font-weight:600;line-height:1}
+.statrow{display:flex;gap:2rem;flex-wrap:wrap;margin:.6rem 0 1rem}
+.statrow div span{display:block;font-size:.82rem;color:var(--muted)}
+ul.plain{list-style:none;padding:0;margin:0}
+ul.plain li{padding:.45rem 0;border-bottom:1px solid #edf0f3;display:flex;justify-content:space-between;gap:1rem;align-items:center}
+ul.plain li:last-child{border-bottom:0}
+ul.plain li > .row{flex-wrap:nowrap;flex:none}
+.chip{display:inline-block;font-size:.75rem;padding:.05rem .45rem;border-radius:4px;color:#fff;font-family:var(--display);white-space:nowrap}
+
+.btn{background:var(--ink);color:#fff;border:0;border-radius:8px;padding:.55rem 1rem;font-weight:600}
+.btn:hover{background:#2c3f5c}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.btn.ghost:hover{background:#e3e8ef}
+.btn.sm{padding:.3rem .7rem;font-size:.85rem}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+
+/* ---------- guide ---------- */
+.guide{display:grid;grid-template-columns:260px 1fr;gap:1.75rem;align-items:start}
+.toc{position:sticky;top:90px;max-height:calc(100vh - 110px);overflow:auto;padding-right:.25rem}
+.toc .ln{font-family:var(--display);font-size:.85rem;margin:1rem 0 .3rem;display:flex;align-items:center;gap:.45rem}
+.toc .ln b{width:10px;height:10px;border-radius:50%}
+.toc button{display:block;width:100%;text-align:left;background:none;border:0;border-left:4px solid transparent;padding:.3rem .6rem;font-size:.9rem;color:var(--muted);border-radius:0 6px 6px 0}
+.toc button:hover{background:#e3e8ef;color:var(--ink)}
+.toc button[aria-current="true"]{border-left-color:var(--lc);color:var(--ink);background:#fff;font-weight:600}
+.note{background:var(--panel);border:1px solid var(--rule);border-top:7px solid var(--lc);border-radius:10px;padding:1.5rem 1.75rem}
+.note .body{max-width:74ch}
+.note ul,.note ol{padding-left:1.3rem}
+.note li{margin:.3rem 0}
+.note table{border-collapse:collapse;width:100%;margin:.75rem 0;font-size:.92rem}
+.note th,.note td{border:1px solid var(--rule);padding:.45rem .6rem;text-align:left;vertical-align:top}
+.note th{background:#f3f5f8;font-family:var(--display);font-weight:600}
+.trap{background:#fbefee;border-left:5px solid var(--bad);padding:.65rem .9rem;margin:1rem 0;border-radius:0 6px 6px 0;font-size:.94rem}
+.trap::before{content:"Exam trap  ";font-family:var(--display);font-weight:600;color:var(--bad)}
+.example{background:#eef6f1;border-left:5px solid var(--ok);padding:.65rem .9rem;margin:1rem 0;border-radius:0 6px 6px 0;font-size:.94rem}
+.quote{font-style:italic;color:var(--muted)}
+.weaknote{font-size:.85rem;color:var(--bad);font-weight:600;margin:.3rem 0 0}
+
+/* ---------- drills ---------- */
+.tabs{display:flex;gap:.4rem;margin:1rem 0 1.25rem;flex-wrap:wrap}
+.tabs button{border:1.5px solid var(--ink);background:transparent;border-radius:999px;padding:.3rem .9rem;font-size:.9rem}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.listgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.75rem}
+.lcard{text-align:left;background:var(--panel);border:1px solid var(--rule);border-left:6px solid var(--lc);border-radius:8px;padding:.75rem .9rem}
+.lcard:hover{border-color:var(--ink);border-left-color:var(--lc)}
+.lcard b{display:block;font-family:var(--display);font-weight:600}
+.lcard span{font-size:.8rem;color:var(--muted)}
+.lcard .best{float:right;font-family:var(--display);font-size:.8rem}
+.drillbox{background:var(--panel);border:1px solid var(--rule);border-top:7px solid var(--lc);border-radius:10px;padding:1.5rem 1.75rem;max-width:820px}
+.pool{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}
+.pool button{background:#f3f5f8;border:1.5px solid var(--rule);border-radius:8px;padding:.45rem .75rem;text-align:left;font-size:.92rem}
+.pool button:hover{border-color:var(--ink)}
+.pool button.wrong{animation:shake .3s;border-color:var(--bad);background:#fbefee}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+ol.built{padding-left:1.5rem;margin:.75rem 0}
+ol.built li{padding:.25rem 0;border-bottom:1px solid #edf0f3}
+ol.built li.ok{color:var(--ok)}
+ol.built li.hidden{color:#a9b3c1}
+.recall input{width:100%;padding:.55rem .7rem;border:1.5px solid var(--rule);border-radius:8px;font:inherit}
+.hook{background:#fff7e8;border-left:5px solid #e09a2c;padding:.5rem .8rem;border-radius:0 6px 6px 0;font-size:.92rem;margin:.75rem 0}
+.buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin-top:1rem}
+.bucket{border:2px dashed var(--rule);border-radius:10px;padding:.6rem;min-height:90px;background:#fafbfc;text-align:left}
+.bucket.armed{border-color:var(--focus);background:#eef3fb}
+.bucket h5{margin:0 0 .4rem;font-family:var(--display);font-size:.9rem}
+.bucket .placed{font-size:.8rem;padding:.2rem .4rem;border-radius:4px;margin:.2rem 0;background:#e6f2ea;color:var(--ok)}
+.pool button.sel{border-color:var(--focus);background:#eef3fb;box-shadow:0 0 0 2px var(--focus)}
+
+/* ---------- flashcards ---------- */
+.cardstage{display:flex;flex-direction:column;align-items:center;gap:1rem;margin-top:1rem}
+.fc{width:min(640px,100%);min-height:280px;perspective:1200px;background:none;border:0;padding:0}
+.fc .in{position:relative;width:100%;min-height:280px;transition:transform .45s;transform-style:preserve-3d}
+.fc.flip .in{transform:rotateY(180deg)}
+.fc .face{position:absolute;inset:0;backface-visibility:hidden;background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:2rem;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-top:8px solid var(--lc)}
+.fc .face.back{transform:rotateY(180deg)}
+.fc .q{font-family:var(--display);font-size:1.45rem;font-weight:600;line-height:1.3}
+.fc .a{font-size:1.08rem;max-width:52ch}
+.fc .tp{position:absolute;top:.8rem;left:1rem;font-size:.78rem;color:var(--muted)}
+.boxes{display:flex;gap:.4rem;align-items:flex-end;height:60px}
+.boxes div{width:46px;background:#dfe5ec;border-radius:4px 4px 0 0;position:relative;font-size:.72rem;text-align:center}
+.boxes div span{position:absolute;bottom:-1.3rem;left:0;right:0;color:var(--muted)}
+.boxes div b{position:absolute;top:-1.2rem;left:0;right:0;font-family:var(--display);font-weight:600}
+@media (prefers-reduced-motion:reduce){.fc .in{transition:none}.pool button.wrong{animation:none}.stn .ring{transition:none}}
+
+/* ---------- quiz ---------- */
+.qbox{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:1.5rem 1.75rem;max-width:820px}
+.qmeta{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:.6rem;gap:1rem;flex-wrap:wrap}
+.qtext{font-size:1.15rem;font-weight:600;margin:.2rem 0 1rem}
+.opts{display:flex;flex-direction:column;gap:.5rem}
+.opts button{text-align:left;background:#f6f8fa;border:1.5px solid var(--rule);border-radius:8px;padding:.7rem .9rem;display:flex;gap:.7rem}
+.opts button:hover:not(:disabled){border-color:var(--ink)}
+.opts button .k{font-family:var(--display);color:var(--muted);flex:none}
+.opts button.picked{border-color:var(--focus);background:#eef3fb}
+.opts button.right{border-color:var(--ok);background:#e6f2ea}
+.opts button.wrongpick{border-color:var(--bad);background:#fbefee}
+.opts button:disabled{cursor:default}
+.why{margin-top:1rem;padding:.75rem 1rem;border-radius:8px;background:#f3f5f8;font-size:.95rem}
+.why b.ok{color:var(--ok)} .why b.no{color:var(--bad)}
+.progress{height:6px;background:#dfe5ec;border-radius:3px;overflow:hidden;margin-bottom:1rem}
+.progress div{height:100%;background:#e09a2c}
+.setup label{display:flex;gap:.5rem;align-items:center;font-size:.92rem;padding:.2rem 0}
+.setup fieldset{border:1px solid var(--rule);border-radius:8px;padding:.75rem 1rem;margin:0 0 1rem}
+.setup legend{font-family:var(--display);font-weight:600;padding:0 .3rem}
+.topicpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.1rem .75rem}
+.timer{font-family:var(--display);font-size:1.15rem;font-weight:600}
+.timer.low{color:var(--bad)}
+.qnav{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:1rem}
+.qnav button{width:2.1rem;height:2.1rem;border-radius:6px;border:1.5px solid var(--rule);background:#fff;font-size:.8rem}
+.qnav button.ans{background:#dfe7f3;border-color:#9fb3d1}
+.qnav button.cur{border-color:var(--ink);border-width:2.5px}
+.qnav button.flag{box-shadow:inset 0 -4px 0 #e09a2c}
+.report td,.report th{padding:.4rem .6rem;border-bottom:1px solid #edf0f3;text-align:left}
+.report{border-collapse:collapse;width:100%;font-size:.92rem}
+.bar100{height:8px;background:#e4e8ee;border-radius:4px;width:120px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:.4rem}
+.bar100 i{display:block;height:100%}
+.big{font-family:var(--display);font-size:3rem;font-weight:600;line-height:1}
+.missed{border-top:1px solid var(--rule);padding:.9rem 0}
+.missed .yours{color:var(--bad)} .missed .corr{color:var(--ok)}
+
+@media (max-width:860px){
+  html{font-size:16px}
+  .grid2,.guide{grid-template-columns:1fr}
+  .toc{position:static;max-height:none;display:none}
+  .guide.showtoc .toc{display:block}
+  .mapline{grid-template-columns:1fr}
+  .track{overflow-x:auto;padding:.7rem 0 .4rem}
+  .track::before{top:23px}
+  .stn{min-width:84px}
+  nav button{padding:.2rem .15rem}
+  nav button span.lbl{font-size:.68rem;white-space:nowrap}
+  .bar{gap:.6rem}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><span class="roundel" aria-hidden="true"></span>SAFe Study Station <span style="font-weight:400;font-size:.8rem;opacity:.8;margin-left:.3rem">AI-Empowered workbook edition</span></div>
+    <nav aria-label="Sections">
+      <button data-go="map"><span class="dot"></span><span class="lbl">Map</span></button>
+      <button data-go="guide"><span class="dot"></span><span class="lbl">Study guide</span></button>
+      <button data-go="walk"><span class="dot"></span><span class="lbl">Walk-through</span></button>
+      <button data-go="drills"><span class="dot"></span><span class="lbl">Drills</span></button>
+      <button data-go="cards"><span class="dot"></span><span class="lbl">Flashcards</span></button>
+      <button data-go="quiz"><span class="dot"></span><span class="lbl">Quiz</span></button>
+      <button data-go="mock"><span class="dot"></span><span class="lbl">Mock exam</span></button>
+    </nav>
+  </div>
+</header>
+<main>
+  <section class="view" id="v-map"></section>
+  <section class="view" id="v-guide"></section>
+  <section class="view" id="v-walk"></section>
+  <section class="view" id="v-drills"></section>
+  <section class="view" id="v-cards"></section>
+  <section class="view" id="v-quiz"></section>
+  <section class="view" id="v-mock"></section>
+</main>
+<script>
+/* ============ LINES (lessons) and TOPICS (stations) ============ */
+/* weight: exam domain weight range from the Scaled Agile exam guidelines; mock: questions per 45-question mock exam */
+const LINES = [
+  { id: "L1", name: "Adapting and thriving with SAFe", weight: "7–9%", mock: 4, color: "#0f7c8c" },
+  { id: "L2", name: "Building a foundation with mindset, values and principles", weight: "18–21%", mock: 9, color: "#c8453b" },
+  { id: "L3", name: "Establishing team and technical agility", weight: "7–9%", mock: 4, color: "#3e8e5a" },
+  { id: "L4", name: "Product development flow", weight: "25–28%", mock: 12, color: "#e09a2c" },
+  { id: "L5", name: "Exploring Lean Portfolio Management", weight: "25–28%", mock: 12, color: "#7a4e9e" },
+  { id: "L6", name: "Leading the change", weight: "7–9%", mock: 4, color: "#2f5fa8" }
+];
+const PASS = 80; /* passing score, per Scaled Agile */
+
+const TOPICS = [
+  { id: "digital", line: "L1", name: "Thriving in the age of disruption" },
+  { id: "disc", line: "L1", name: "Five disciplines of the Lean-Agile organization" },
+  { id: "mindset", line: "L2", name: "Lean-Agile mindset" },
+  { id: "values", line: "L2", name: "SAFe Core Values" },
+  { id: "principles", line: "L2", name: "SAFe Lean-Agile principles" },
+  { id: "ai", line: "L2", name: "Empowering agility with AI" },
+  { id: "teams", line: "L3", name: "Cross-functional Agile Teams" },
+  { id: "arts", line: "L3", name: "Organizing ARTs around value" },
+  { id: "quality", line: "L3", name: "Built-in quality" },
+  { id: "devops", line: "L3", name: "Continuous Delivery Pipeline and DevOps" },
+  { id: "customer", line: "L4", name: "Customer centricity and design thinking" },
+  { id: "backlog", line: "L4", name: "ART backlog, estimating and WSJF" },
+  { id: "pip", line: "L4", name: "PI Planning" },
+  { id: "execute", line: "L4", name: "Executing the PI" },
+  { id: "portfolio", line: "L5", name: "Portfolio, canvas and vision" },
+  { id: "themes", line: "L5", name: "Strategic themes" },
+  { id: "epics", line: "L5", name: "Epics, Lean business case and MVP" },
+  { id: "budget", line: "L5", name: "Lean budgets and guardrails" },
+  { id: "pkanban", line: "L5", name: "Portfolio Kanban" },
+  { id: "aiLpm", line: "L5", name: "Applying AI tools to LPM" },
+  { id: "lead", line: "L6", name: "Leading by example" },
+  { id: "change", line: "L6", name: "Leading the change and the Roadmap" },
+  { id: "aiLead", line: "L6", name: "Empowering leaders with AI" }
+];
+
+/* ============ STUDY NOTES (HTML) ============ */
+const NOTES = {
+digital: `<p class="quote">"When knowledge output becomes abundant, organizational design—not effort—will determine those who thrive in the Age of AI." — Mik Kersten, <i>Output to Outcome</i></p>
+<h4>Technological revolutions change society</h4>
+<p>Each revolution (Carlota Perez) has an installation period, a turning point and a deployment period: Industrial Revolution (1771) → Age of Steam and Railways (1829) → Age of Steel and Heavy Engineering (1875) → Age of Oil and Mass Production (1908) → Age of Software and Digital (1971) → <b>Age of Artificial Intelligence</b> (2020, "You are here", GenAI mania).</p>
+<h4>Rethinking the organization</h4>
+<p class="quote">"The world is now changing at a rate at which the basic systems, structures, and cultures built over the past century cannot keep up with the demands being placed on them." — John P. Kotter, <i>Accelerate</i></p>
+<h4>Leaders are critical in SAFe</h4>
+<p>Deming: management's obligations for quality and productivity <b>cannot be delegated</b>. Leaders create momentum for SAFe by:</p>
+<ul><li>Sponsoring the transformation, leading the change, and creating a compelling vision for business agility</li><li>Modeling the SAFe mindset and principles; empowering decentralized decision-making</li><li>Investing in people: coaching, mentoring, upskilling, career development</li><li>Creating an environment that enables people to plan, align, collaborate and improve flow</li></ul>
+<h4>SAFe Practice Consultants (SPCs) lead the transformation</h4>
+<ul><li>Experienced change agents who implement SAFe and accelerate organizational agility at scale</li><li>Guide the transformation, teach SAFe, coach for better flow, help leaders and teams adopt Lean-Agile ways of working</li><li>Build the guiding coalition, run workshops, enable executive sponsorship</li><li>Help identify value streams and launch ARTs, aligning strategy with execution</li></ul>
+<h4>Why SAFe? (from customer case studies)</h4>
+<ul><li>10–50% happier, more engaged employees</li><li>30–75% faster time-to-market</li><li>20–50% increase in productivity</li><li>25–75% improvement in quality</li></ul>
+<p class="quote">"The ability to solve real business problems is the best measure of SAFe success."</p>`,
+
+disc: `<h4>The five disciplines of the Lean-Agile organization</h4>
+<table><tr><th>Discipline</th><th>Tagline</th></tr>
+<tr><td>Lean Portfolio Management</td><td>Enabling strategy agility</td></tr>
+<tr><td>Large Solution Integration and Delivery</td><td>Building large-scale systems</td></tr>
+<tr><td>Product Development Flow</td><td>Developing innovative customer-centric products</td></tr>
+<tr><td>Team and Technical Agility</td><td>Accelerating value delivery</td></tr>
+<tr><td>Leadership and Culture</td><td>Establishing a new way of working</td></tr></table>
+<div class="trap">Match the discipline to its tagline. The course's lessons follow them: Lesson 3 is Team and Technical Agility (teams, ARTs, built-in quality, DevOps), Lesson 4 is Product Development Flow, Lesson 5 is Lean Portfolio Management, and leading the change belongs to Leadership and Culture.</div>
+<h4>Measure and Grow</h4>
+<p>Each portfolio evaluates its progress toward Business Agility with the <b>Business Agility assessment</b>: (1) create a high-level summary, (2) analyze results and identify opportunities to improve. The assessment scores the five disciplines: Leadership and Culture, Team and Technical Agility, Product Development Flow, Large Solution Integration and Delivery, and Lean Portfolio Management.</p>`,
+
+mindset: `
+<p>The Lean-Agile mindset combines <b>Lean thinking</b> and the <b>Agile Manifesto</b>.</p>
+<h4>Five Lean thinking principles (Womack and Jones)</h4>
+<ol><li>Precisely specify value by product</li><li>Identify the value stream for each product</li><li>Make value flow without interruptions</li><li>Let the customer pull value from the producer</li><li>Pursue perfection</li></ol>
+<ul>
+<li>A value stream includes activities <b>from recognizing an opportunity through release and validation</b>, with the steps, flow of information and material, and the people.</li>
+<li><b>Optimize the full value stream</b> (Taiichi Ohno: "reducing that time line by removing the non-value-added wastes"). Most problems with a process surface as <b>delays</b>; most of the time spent getting to market is a result of these delays; reducing delays is the fastest way to reduce time-to-market.</li>
+<li>Focus on <b>minimizing the delays</b>: in the workbook example, emails and handoffs turn six hours of work into seven weeks.</li>
+<li>Flow efficiency example: 6 hours of value delivered in 7 weeks → 1 day ÷ 49 days ≈ <b>2%</b>.</li>
+</ul>
+<div class="trap">The five Lean thinking principles are easy to mix up with the ten SAFe principles. "Make value flow without interruptions" appears in both lists; "precisely specify value" and "customer pull" are Lean thinking only.</div>
+<h4>Agile Manifesto values</h4>
+<ul><li><b>Individuals and interactions</b> over processes and tools</li><li><b>Working software</b> over comprehensive documentation</li><li><b>Customer collaboration</b> over contract negotiation</li><li><b>Responding to change</b> over following a plan</li></ul>
+<p>"While there is value in the items on the right, we value the items on the left more." There are also <b>12 principles</b> behind the manifesto (e.g., "Working software is the primary measure of progress" is a <i>principle</i>, not a value).</p>`,
+
+values: `
+<p>Four SAFe Core Values: <b>Alignment, Transparency, Respect for people, Relentless improvement</b>.</p>
+<table>
+<tr><th>Alignment</th><td>Communicate the vision, mission and strategy · Connect strategy to execution · Speak with a common language · Constantly check for understanding · Understand your customer</td></tr>
+<tr><th>Transparency</th><td>Create a trust-based environment · Communicate directly, openly and honestly · Turn mistakes into learning moments · Visualize work · Provide ready access to needed information</td></tr>
+<tr><th>Respect for people</th><td>Hold precious what it is to be human · Value diversity of people and opinions · Grow people through coaching and mentoring · Embrace "your customer is whoever consumes your work" · Build long-term partnerships based on mutual benefit</td></tr>
+<tr><th>Relentless improvement</th><td>Create a constant sense of urgency · Build a problem-solving culture · Reflect and adapt frequently · Let facts guide improvements · Provide time and space for innovation</td></tr>
+</table>
+<div class="trap">The behaviors sound alike, so sort by keyword: vision, strategy and common language → <b>Alignment</b>; openness, trust and visibility → <b>Transparency</b>; people, growth and partnerships → <b>Respect for people</b>; urgency, facts and problem-solving → <b>Relentless improvement</b>.</div>`,
+
+principles: `
+<ol>
+<li><b>Take an economic view</b> — sequence jobs for maximum benefit; do not consider money already spent; make economic choices continuously; empower local decisions; "if you only quantify one thing, quantify the cost of delay." Trade-off parameters: lead time, product cost, development expense, value, risk.</li>
+<li><b>Apply systems thinking</b> — the solution is a system and so is the enterprise. Optimizing a component does not optimize the system; value passes through interconnections; a system can evolve no faster than its slowest integration point.</li>
+<li><b>Assume variability; preserve options</b> — set-based design (keep multiple design options) over point-based; requirements and designs stay flexible; cone of uncertainty.</li>
+<li><b>Build incrementally with fast, integrated learning cycles</b> — PDCA; shorter cycles, faster learning; integration points accelerate learning; small batches; avoid "false positive feasibility."</li>
+<li><b>Base milestones on objective evaluation of working systems</b> — phase gates force early design decisions and big batches; instead use PI System Demos for objective progress, product and process metrics.</li>
+<li><b>Make value flow without interruptions</b> — the coin activity shows small batches finishing far sooner than one large batch. Small batches also make learning cycles faster (Principle #4) and are enabled by workflow automation.</li>
+<li><b>Apply cadence, synchronize with cross-domain planning</b> — cadence makes events predictable and lowers cost; synchronization makes multiple events happen at once. Example: teams align iteration start and end dates. Cadence needs scope or capacity margin.</li>
+<li><b>Unlock the intrinsic motivation of knowledge workers</b> — autonomy, mastery, purpose (Pink); knowledge workers know their job best (Drucker).</li>
+<li><b>Decentralize decision-making</b> — biggest benefit: <b>reduces delays</b>. Centralize decisions that are infrequent, long-lasting, or have significant economies of scale; decentralize frequent, time-critical decisions that need local information.</li>
+<li><b>Organize around value</b> — value doesn't follow silos (handoffs and delays, political boundaries, hard communication). Organize around development value streams, which include activities from recognizing an opportunity through release and validation and build the solutions used by operational value streams. Identify the value streams within which to build one or more ARTs.</li>
+</ol>
+<h4>Dual operating system for Business Agility</h4><p>Balances <b>efficiency and stability</b> with <b>speed of innovation</b>, with <b>customer centricity</b> at the center. Value flows across organizational boundaries.</p>
+<div class="trap">Decision scoring activity: Frequent? Y=2, Time-critical? Y=2, Economies of scale? Y=0 / N=2. Total 0–3 → centralize, 4–6 → decentralize.</div>`,
+
+ai: `
+<p><b>AI changes the speed, not the foundations.</b> AI raises decision velocity, experimentation and feedback — so values, decentralized decisions and objective evaluation matter more.</p>
+<h4>Nested definitions</h4>
+<p><b>AI</b> (broad field of human-like machine intelligence) ⊃ <b>Machine Learning</b> (learns from data patterns) ⊃ <b>Deep Learning</b> (multi-layered neural networks) ⊃ <b>Generative AI</b> (creates new realistic outputs).</p>
+<p>Humans: flexible, emotionally aware, abstract and moral reasoning, context and nuance. Machines: narrow, find patterns in huge datasets at scale, but lack consciousness, intent and ethical judgment. AI <b>does not replace</b> human intelligence.</p>
+<h4>Three types of GenAI</h4>
+<ul><li><b>LLMs and prompting</b> — explaining, summarizing, brainstorming, general questions (e.g., ChatGPT).</li>
+<li><b>Retrieval-Augmented Generation (RAG)</b> — LLM + trusted sources, like a reference library; grounds answers and reduces made-up answers (e.g., support bot using knowledge base).</li>
+<li><b>Agentic AI</b> — pursues a goal, takes initiative, coordinates multiple steps while maintaining accountability (e.g., a work-intake assistant that flags overload).</li></ul>
+<h4>Common AI risks</h4>
+<p><b>Bias</b> (biased training data), <b>hallucination</b> (outputs that seem wrong or make no sense), <b>data leaks</b> (confidential data exposed, especially third-party tools).</p>
+<h4>Responsible use</h4>
+<ul><li><b>Assume it's public</b> — never put confidential data or PII in public AI; use approved private instances.</li><li><b>Be the skeptic</b> — AI output is a first draft; fact-check; you own the final output.</li><li><b>Know the rules</b> — follow company AI policy and disclosure rules.</li><li><b>Think critically</b> — review for bias and stereotypes; challenge output that feels off.</li></ul>
+<p><b>Garbage in, garbage out</b>: AI may turn bad data into output that looks good.</p>`,
+
+teams: `
+<p>An <b>Agile Team</b> is a cross-functional group of typically <b>ten or fewer</b> individuals with all the skills to <b>define, build, test and deliver</b> value. Two specialty roles: <b>Scrum Master/Team Coach</b> and <b>Product Owner</b>.</p>
+<table><tr><th>Scrum Master / Team Coach</th><th>Product Owner</th></tr>
+<tr><td>Facilitates PI Planning · Supports iterations · Improves flow · Builds high-performing teams · Improves ART performance</td><td>Connects with the customer · Contributes to vision and roadmap · Manages and prioritizes the team backlog · Supports the team in delivering value · Gets and applies feedback</td></tr></table>
+<p>Team responsibilities: connecting with the customer, planning the work, delivering value, getting feedback, improving relentlessly.</p>
+<p><b>SAFe Scrum</b>: iteration (typically two weeks) with iteration planning, team sync, iteration review, retrospective. <b>SAFe Team Kanban</b>: continuous flow with WIP limits. Both: small batches, control WIP, remove delays, use customer feedback, improve regularly.</p>
+<div class="trap">Agile Teams are small (ten or fewer) and self-organizing. Product Management works at the ART level; each team has a Product Owner.</div>`,
+
+arts: `
+<p>An <b>Agile Release Train (ART)</b> is a virtual organization of <b>5–12 teams (50–125+ people)</b>, synchronized on a common cadence (the PI), aligned to a common mission via a <b>single ART backlog</b>. ARTs are cross-functional (business, product, hardware, software, quality, testing, compliance, operations, security).</p>
+<p>Teams on an ART plan together, demo together, learn together, and explore, integrate, deploy and release together and independently. A PI is typically 8–12 weeks.</p>
+<h4>ART roles and stakeholders</h4>
+<ul>
+<li><b>Release Train Engineer (RTE)</b> — a coach for the ART; typically facilitates ART events.</li>
+<li><b>Product Management</b> — owns, defines and prioritizes the ART backlog.</li>
+<li><b>System Architect</b> — architectural guidance and technical enablement.</li>
+<li><b>Business Owners</b> — key stakeholders on the ART. In PI Planning they assign business value to team objectives and are asked whether they accept the final plan.</li>
+<li><b>System Team</b> — provides processes and tools to <b>integrate and evaluate assets early and often</b>.</li>
+<li><b>Shared Services</b> — specialty roles, people and services needed for the ART's success but not dedicated full-time.</li>
+</ul>
+<div class="trap">Integration support for teams comes from the <b>System Team</b>; Shared Services are specialty roles, people and services that aren't dedicated full-time.</div>
+<p>Identify the <b>development value streams</b> within which to build one or more ARTs (Principle #10).</p>`,
+
+quality: `
+<p class="quote">"You can't scale crappy code (or hardware, or anything else)." — Dean Leffingwell</p>
+<p>Built-in quality domains: business functions, software applications, IT systems, hardware, cyber-physical systems. All rest on the <b>basic Agile quality practices</b>, which apply to every team, business or technology:</p>
+<ol>
+<li><b>Shift learning left</b> — reveal problems sooner, correct with minimum impact</li>
+<li><b>Pairing and peer review</b> — multiple viewpoints improve quality and grow knowledge</li>
+<li><b>Collective ownership and T-shaped skills</b> — reduce bottlenecks, increase flow</li>
+<li><b>Artifact standards and definition of done</b> — consistent quality per work product</li>
+<li><b>Workflow automation</b> — enables small batches, reduces errors</li>
+</ol>
+<p>AI accelerates each: earlier signal detection, expanded review capacity, lower barriers to contribution, more consistent checks, fewer manual errors.</p>
+<div class="trap">Only five practices count as the <i>basic</i> Agile quality practices, and other SAFe concepts often get mixed in. Learn the five by name.</div>`,
+
+devops: `<p>DevOps brings development and operations (and business, architecture, security and compliance) together. Development optimized alone favors speed; operations alone favors stability; working together gives <b>speed and stability</b>.</p>
+<p>The <b>Continuous Delivery Pipeline (CDP)</b> represents the workflows, activities and automation needed to deliver new functionality more frequently. Each ART builds and maintains, or shares, a pipeline. Organizations map their current pipeline into this structure, then remove delays and improve the efficiency of each step.</p>
+<ol><li><b>Continuous Exploration</b></li><li><b>Continuous Integration</b></li><li><b>Continuous Deployment</b></li><li><b>Release on Demand</b></li></ol>
+<h4>Decouple release elements from the total solution</h4>
+<p>Workbook example: end-user functionality released every 2 weeks, security updates released on demand, back-office functionality every month, and a major release of the entire solution every quarter.</p>
+<h4>Separate deploy from release</h4>
+<ul><li>Separate deploy to production from release</li><li>Hide all new functionality under <b>feature toggles</b></li><li>Enables testing background and foreground processes in the <b>actual production environment</b> before exposing new functionality to users</li><li>Timing of the release becomes a <b>business decision</b></li></ul>
+<div class="trap">Deployment is the technical step into production; <i>release</i> is when users get the functionality, and its timing is a business decision.</div>
+<p>The workbook's DevOps myth-or-fact quiz (e.g., "DevOps is just about automation", "DevOps is a cultural change", "Chaos monkey was developed by Netflix") hides its answer key behind a button, so the answers aren't included here.</p>`,
+
+customer: `<p><b>Why customer centricity?</b> Design whole-product solutions with a deep understanding of customer needs.</p>
+<p>Benefits — Enterprise: greater revenue, increased employee engagement, more satisfied customers. Government: alignment to mission, better product resiliency and sustainability.</p>
+<h4>Design thinking</h4>
+<p>A clear and continuous understanding of the target market, customers, the problems they are facing, and the jobs to be done. It moves from the <b>problem space</b> (understand the problem) to the <b>solution space</b> (design the right solution), leading to epics and features.</p>
+<p>Tools named in the course: Gemba walks, personas, empathy maps, journey maps, story mapping, prototyping.</p>
+<ul>
+<li><b>Personas</b> — characterizations of people who might use your product; convey problems end users face in context and key triggers for using the product; rich, concise information without unnecessary detail</li>
+<li><b>Journey maps</b> — design the end-to-end customer experience (workbook example: a mortgage loan, from deciding to buy a home through completing the purchase)</li>
+<li><b>Empathy maps</b> — help teams develop deep, shared understanding of and empathy for the customer: who we empathize with, what they need to do, and what they see, hear, say, do, think and feel; used to design better user experiences and value streams</li>
+</ul>
+<h4>AI-powered customer research</h4>
+<p><b>Deep research</b> uses AI to search, analyze and synthesize large volumes of information across sources to surface insights, patterns and summaries (e.g., recurring themes in customer feedback). Outputs must always be <b>reviewed, validated and acted on by people</b>, and should inform, not replace, customer discovery.</p>
+<p><b>Garbage in, garbage out</b>: good data → smart, fair, valuable AI; bad data → biased, misleading, even harmful AI that may look good.</p>`,
+
+backlog: `
+<p><b>Vision</b>: a description of the future state of the product. The <b>ART backlog</b> holds upcoming features and enablers for one ART.</p>
+<ul>
+<li><b>Feature</b>: functionality delivering business value, sized to fit <b>one PI for one ART</b>. Has a <b>benefit hypothesis</b> and <b>acceptance criteria</b> (typically defined during ART backlog refinement) that reflect functional and nonfunctional requirements.</li>
+<li><b>Enabler</b>: builds the architectural runway — exploration, architecture, infrastructure, compliance. Features consume the runway, which must be continuously maintained; <b>capacity allocation</b> (a percentage of the train's capacity in a PI) is used for enablers that extend it.</li>
+<li><b>Story</b>: small increment of value, developed in days, fits <b>one iteration for one team</b>. User-voice form: "As a… I want… so that…". Enabler stories exist too.</li>
+</ul>
+<h4>Estimating</h4>
+<p>Story points are relative and combine <b>volume, complexity, knowledge, uncertainty</b>. An 8-point story takes about four times a 2-point story. <b>Estimating poker</b> combines expert opinion, analogy and disaggregation; everyone participates (estimation by a manager or architect alone negates the benefit). Scale: ?, 1, 2, 3, 5, 8, 13, 20, 40, 100, ∞.</p>
+<h4>WSJF</h4>
+<p>WSJF = <b>Cost of Delay ÷ Job duration</b> (job size as proxy). Cost of Delay = <b>User-business value + Time criticality + Risk reduction and/or opportunity enablement</b>.</p>
+<ul><li>Equal CoD → do the shortest job first. Equal duration → do the highest CoD first.</li>
+<li>Scale 1, 2, 3, 5, 8, 13, 20. Do one column at a time; the smallest item gets 1; each column needs at least one 1.</li>
+<li>Participants: Business Owners, Product Managers, affected teams, other stakeholders.</li></ul>
+<div class="example">Example: Book rating 3+1+5 = 9 ÷ 1 = <b>9</b> · Profile mgmt 15 ÷ 5 = 3 · Book reviewing 3 ÷ 3 = 1 → do Book rating first.</div>
+<p>AI prompting template: <b>Goal, Role, Task, Context, Details</b>. AI drafts; teams still own value and acceptance.</p>`,
+
+pip: `
+<p><b>PI Planning</b> is a cadence-based event that is the <b>heartbeat of the ART</b>. Two days every 8–12 weeks (10 typical). Everyone plans together; Product Management owns feature priorities; teams own story planning and estimates; System Architect and UX act as intermediaries for governance, interfaces and dependencies.</p>
+<p>Benefits: personal communication; alignment to business goals; identify dependencies; right amount of architecture and Lean UX; match demand to capacity and eliminate excess WIP; fast decision-making.</p>
+<p>Inputs: business context, vision, top 10 features. Outputs: committed <b>PI objectives</b> (team and ART) and an <b>ART planning board</b> showing feature delivery, <b>significant dependencies</b> and milestones.</p>
+<h4>Day 1</h4><p>Business context → Product/solution vision → Architecture vision and development practices → Planning context and lunch → Team breakouts #1 → Draft plan review → <b>Management review and problem-solving</b>.</p>
+<h4>Day 2</h4><p>Planning adjustments → Team breakouts #2 (Business Owners assign business value 1–10) → Final plan review and lunch → ART PI risks (ROAM) → PI confidence vote → Plan rework if necessary → Planning retrospective and moving forward.</p>
+<ul>
+<li>Day 2 planning adjustments may change <b>business priorities</b>, the vision, scope, or the alignment of work and teams.</li>
+<li><b>POs</b> have content authority at the story level. <b>SM/TCs</b> manage the timebox, dependencies and ambiguities. <b>Teams</b> define stories, plan them, and work out interdependencies.</li>
+<li>Capacity: <b>8 points per full-time developer/tester</b> per iteration; subtract 1 per vacation day; exclude SM/TC and PO. Example: 5 × 8 = 40. Velocity = average of recent iterations (180 SP ÷ 6 = 30).</li>
+<li>1 point ≈ a story taking half a day to develop and half a day to test.</li>
+</ul>
+<h4>Uncommitted objectives</h4>
+<p>Planned work (not extras) that is <b>not in the commitment</b>, which makes the commitment more reliable and <b>improves predictability</b>. They <b>do get business value</b> and <b>count toward load</b>. Move low-confidence or high-unknown objectives to uncommitted.</p>
+<div class="trap">Anti-pattern: giving every objective a business value of 10. Business Owners assign values. Teams don't commit to uncommitted objectives.</div>
+<h4>ROAM</h4><p><b>Resolved</b> (no longer a concern) · <b>Owned</b> (someone takes responsibility) · <b>Accepted</b> (nothing more can be done) · <b>Mitigated</b> (plan to adjust).</p>
+<h4>Confidence vote</h4><p>Each team and the ART vote from 1 (no confidence) to 5 (very high confidence). Commitment has two parts: do everything in our power to meet the objectives, and escalate immediately if they become unachievable.</p>`,
+
+execute: `
+<h4>ART Kanban</h4>
+<p>Funnel → Analyzing → Ready → Implementing → Validating on staging → Deploying to production → Releasing → Done. WIP limits keep large queues from forming.</p>
+<h4>ART events (typically facilitated by RTE)</h4>
+<p>PI Planning, ART Sync (= Coach Sync + PO Sync), System Demo, Inspect and Adapt, prepare for PI Planning. Team events: iteration planning, team sync, backlog refinement, iteration review, retrospective.</p>
+<table><tr><th>Coach Sync</th><td>Risks, dependencies, progress, impediments · facilitated by RTE · SM/TCs · weekly or more, 30–60 min, then meet-after</td></tr>
+<tr><th>PO Sync</th><td>Progress, scope and priority adjustments · facilitated by RTE or PM · PM, POs, stakeholders · weekly or more, 30–60 min</td></tr></table>
+<h4>System Demo</h4><p>Full system increment every two weeks, after the iteration review (may lag at most one iteration), from a staging environment resembling production.</p>
+<h4>Innovation and Planning (IP) iteration</h4>
+<p>"Provide sufficient capacity margin to enable cadence." Innovation (hackathons, education, infrastructure), PI planning readiness, and an <b>estimating guard band</b>. Without it: no buffer for predictability, tyranny of the urgent, growing technical debt, burnout.</p>
+<h4>Inspect and Adapt (I&amp;A) — 3–4 hours per PI</h4>
+<ol><li>PI System Demo</li><li>Quantitative and qualitative measurement</li><li>Problem-solving workshop</li></ol>
+<p><b>ART predictability measure</b> = actual business value ÷ planned business value (committed objectives' plan; uncommitted can add actual). Target range <b>80–100%</b>. Example: 45 ÷ 50 = 90%.</p>
+<p>Problem-solving workshop: agree on the problem → root cause analysis (fishbone + 5 whys) → identify biggest root cause (Pareto) → restate the new problem → brainstorm solutions → identify improvement backlog items.</p>`,
+
+portfolio: `
+<p>A <b>SAFe portfolio</b> is a collection of <b>development value streams</b>. Each value stream builds, supports and maintains solutions, which are delivered to the customer, whether internal or external to the enterprise. A small enterprise may have a single portfolio; a large enterprise may have multiple portfolios.</p>
+<h4>Portfolio canvas</h4>
+<p>Adapted from the Business Model Canvas. Defines the portfolio's domain and captures its <b>current state</b>; used again to describe the future state. Fields: value streams, solutions, customer segments, channels, customer relationships, budget, KPIs/revenue, key partners, key activities, key resources, cost structure, revenue streams.</p>
+<h4>Envision the future state</h4>
+<ol><li>Explore possibilities (divergent) — <b>SWOT</b> (internal strengths/weaknesses, external opportunities/threats) and <b>TOWS</b> (strategic options: SO, ST, WO, WT)</li><li>Make decisions (convergent) — pick a future state</li><li>Identify <b>epics</b> to get there</li></ol>
+<div class="trap">SWOT uncovers the current situation; TOWS identifies strategic options for a better future state.</div>
+<p><b>Portfolio vision</b> — "a postcard from the future": aspirational yet realistic and achievable, motivational enough to engage others.</p>
+<p>Strategy formulation: enterprise strategy (purpose, mission, vision, core values, distinctive competence, competitive environment, financial goals) plus portfolio context → <b>strategic themes</b> and <b>value stream budgets</b>.</p>`,
+
+themes: `
+<p><b>Strategic themes</b> are <b>differentiating business objectives</b> that:</p>
+<ul><li>Are a collaboration between LPM and the larger enterprise</li><li>Drive the future state of a portfolio</li><li>Connect the portfolio to the enterprise strategy</li><li>Provide context for the portfolio vision and Lean budgeting</li></ul>
+<p>They influence: portfolio, product and solution <b>visions</b>; <b>backlogs and prioritization</b>; <b>budgets and funding</b> (Lean budgets); and <b>decision-making</b>.</p>
+<p>Good: "Expand autonomous delivery into retail." Bad: "Increase shareholder wealth" (not differentiating; business as usual).</p>
+<div class="trap">Strategic themes come <i>out of</i> the enterprise strategy and then steer visions, backlogs, budgets and decisions.</div>`,
+
+epics: `
+<p>An <b>epic</b> is a significant solution development initiative. There are two types:</p>
+<ul><li><b>Business epics</b> directly deliver business value</li><li><b>Enabler epics</b> support the architectural runway and future business functionality</li></ul>
+<p>Portfolio epics are typically <b>cross-cutting</b>, spanning multiple value streams and PIs. They live in the portfolio backlog and split into features (ART backlog), which split into stories (team backlog).</p>
+<p>Epics are initially described with an <b>epic hypothesis statement</b>:</p>
+<ul><li><b>Epic description</b> — "For [customers] who [do something] the [solution] is a [how] that [value]. Unlike [competitor] our solution [does better — why]."</li><li><b>Business outcomes</b> — measurable benefits if the hypothesis is proven</li><li><b>Leading indicators</b> — early measures that predict the outcomes</li><li><b>NFRs</b></li></ul>
+<p>Plus funnel entry date, epic name, epic owner.</p>
+<h4>Lean business case</h4>
+<p>Epics in Analyzing need a <b>Lean business case</b>, an <b>MVP</b> definition, an <b>Epic Owner</b>, and approval by portfolio leadership (go/no-go). Approved epics move to <b>Ready</b>.</p>
+<h4>SAFe Lean Startup cycle</h4>
+<p>Build and evaluate the MVP → hypothesis proven? <b>Persevere</b> (continue features until WSJF says otherwise) · not proven → <b>pivot</b> (new epic and hypothesis) or <b>stop</b>. Many experiments are possible in the MVP state.</p>
+<p>AI can challenge epic hypotheses: unclear for-who/why, weak outcomes, lagging indicators, NFR gaps, optimism bias, hidden assumptions.</p>`,
+
+budget: `<h4>Problem: cost-center budgeting</h4>
+<p>Traditional project-based, cost-center budgeting creates overhead and friction and lowers velocity. A project needs cost centers to collaborate on people, budget and schedule, so it takes multiple budgets to build a single project budget. Result: slow, complex budgeting; utilization-based planning and execution; low throughput; <b>moves people to the work</b>.</p>
+<h4>Project overruns cause re-budgeting and increase cost of delay</h4>
+<p>When actuals exceed the estimate: wait for new budget approval (increasing cost of delay); costly variance analysis and a blame game that threatens transparency; resource scramble reassignments.</p>
+<h4>Solution: fund value streams, not projects</h4>
+<p>Funding value streams provides full control of spend, with no costly, delay-inducing project cost variance analyses, no resource reassignments, and no blame game for project overruns.</p>
+<p>Budgets are not affected by feature overruns or changing priorities: with a <b>fixed cost per PI</b>, when a feature takes longer than planned, keep people working on the right feature for the right reasons and delay another feature as necessary.</p>
+<table><tr><th>Traditional approach</th><th>Lean-Agile approach</th></tr>
+<tr><td>People organized in functional silos and temporary project teams</td><td>People organized in value streams and ARTs</td></tr>
+<tr><td>Fund projects and project-cost accounting</td><td>Fund value streams</td></tr>
+<tr><td>Big up-front, top-down, annual planning and budgeting</td><td>Value stream budgets adjusted dynamically</td></tr>
+<tr><td>Centralized, unlimited work intake; project overload</td><td>Demand managed by portfolio Kanban; decentralized execution by value streams and ARTs</td></tr>
+<tr><td>Overly detailed business cases based on speculative ROI</td><td>Lean business cases with MVP</td></tr>
+<tr><td>Projects governed by phase gates</td><td>Objective measures and milestones based on working solutions</td></tr></table>
+<h4>Each portfolio establishes a set of budget guardrails</h4>
+<p>Guardrails describe <b>portfolio-level budgeting, spending and governance policies</b> that:</p>
+<ol>
+<li><b>Guiding investments by horizon</b> — ensure the mix of investments balances near-term opportunities with long-term strategy and growth</li>
+<li><b>Applying capacity allocation</b> — balance the backlog of new features with the need to continuously invest in the architectural runway</li>
+<li><b>Approving significant initiatives</b> — ensure large, significant investments (epics) are approved appropriately</li>
+<li><b>Continuous Business Owner engagement</b> — actively engage Business Owners to ensure the alignment of ART and portfolio priorities</li>
+</ol>
+<div class="trap">Match the purpose to the guardrail: near-term vs long-term → <b>horizon</b>; new features vs architectural runway → <b>capacity allocation</b>; large investments (epics) → <b>approving significant initiatives</b>; ART and portfolio priorities aligned → <b>Business Owner engagement</b>.</div>`,
+
+pkanban: `
+<p>The <b>Portfolio Kanban</b> describes the process states an <b>epic</b> goes through from the funnel to done. It makes the largest initiatives visible, <b>brings structure to analysis and decision-making</b>, uses WIP limits so teams analyze responsibly, prevents unrealistic expectations, drives collaboration, and gives a transparent, quantitative basis for economic decisions.</p>
+<table>
+<tr><th>Funnel</th><td>All big ideas captured (new opportunities, cost savings, market changes, M&amp;A, problems). Ideas below the epic threshold go to an ART Kanban. Pull when an Epic Owner is available.</td></tr>
+<tr><th>Reviewing</th><td>Refine understanding, create epic hypothesis statement, define MVP, preliminary cost and WSJF. WIP limited.</td></tr>
+<tr><th>Analyzing</th><td>Solution alternatives, refined cost and WSJF, Lean business case, <b>go/no-go</b>. WIP limited.</td></tr>
+<tr><th>Ready</th><td>Approved by LPM, sequenced by WSJF. Pull when train capacity and budget are available.</td></tr>
+<tr><th>Implementing</th><td><b>MVP</b>: build and evaluate, pivot or persevere. <b>Persevere</b>: continue features until WSJF says otherwise.</td></tr>
+<tr><th>Done</th><td>When LPM governance is no longer required.</td></tr></table>
+<div class="trap">Canvas vs Kanban: the portfolio canvas describes the portfolio's current (and future) state; the Portfolio Kanban moves epics through analysis and decisions.</div>`,
+
+aiLpm: `
+<p>AI can help portfolio leaders <b>see, learn and respond faster without replacing leadership judgment</b>. Portfolios operate with high complexity and constant change, leaders must synthesize inputs across strategy, investment, flow and outcomes, and the volume of signals often exceeds human capacity.</p>
+<h4>AI as a leadership accelerator for LPM</h4>
+<p>Used responsibly, AI enables portfolio leaders to:</p>
+<ul><li><b>Learn faster</b> from emerging signals and feedback</li><li><b>Reduce decision latency</b> while preserving deliberation</li><li><b>Challenge bias and assumptions</b> more consistently</li><li><b>Focus leadership attention</b> on vision, trade-offs and outcomes</li></ul>
+<h4>Challenge and refine epics with AI</h4>
+<p>AI can help Epic Owners and portfolio leaders improve the quality of an <b>epic hypothesis statement</b> by:</p>
+<ul><li>Checking the clarity of the for-who / what / why hypothesis</li><li>Identifying missing or weak business outcomes</li><li>Surfacing unclear or lagging leading indicators</li><li>Highlighting potential NFR gaps or assumptions</li><li>Exposing optimism bias or vague success criteria</li><li>Identifying implicit assumptions in the hypothesis</li></ul>
+<div class="example">Workbook prompt: "Evaluate this epic hypothesis statement. Identify the assumption being tested, the leading indicators, and any missing success measures." Then decide which suggestions to keep.</div>
+<div class="trap">AI informs portfolio decisions; it doesn't make them. Epic Owners and portfolio leadership still own the epic, the Lean business case and the go/no-go decision.</div>
+<p>Before acting on an AI recommendation (for example, moving people between ARTs), test it against the three aspects of responsible AI, covered under <b>Empowering leaders with AI</b>: is it trustworthy, explainable and human-centric?</p>`,
+
+lead: `
+<p>Leading by example — six attributes:</p>
+<ul>
+<li><b>Authenticity</b> — model desired professional and ethical behaviors</li>
+<li><b>Emotional competence</b> — identify and manage your emotions and others' (self-awareness, self-regulation, motivation, empathy, social skills)</li>
+<li><b>Courage</b> — guide the organization through rapid change</li>
+<li><b>Growing others</b> — personal, professional and technical guidance so people take on more responsibility</li>
+<li><b>Decentralized decision-making</b> — move authority to where the information is</li>
+<li><b>Insatiable learning</b> — ongoing, voluntary, self-motivated pursuit of knowledge, and encouraging it in others</li>
+</ul>
+<div class="trap"><b>Authenticity</b> is about modeling professional and ethical behavior; <b>emotional competence</b> is about managing your own and others' emotions.</div>
+`,
+
+change: `<h4>Kotter's 8 accelerators for leading change</h4>
+<ol><li>Create a sense of urgency</li><li>Build a guiding coalition</li><li>Form a strategic vision</li><li>Enlist a volunteer army</li><li>Enable action by removing barriers</li><li>Generate short-term wins</li><li>Sustain acceleration</li><li>Institute change</li></ol>
+<p>The accelerators are contextual and iterative. At the center is <b>the Big Opportunity</b>: the compelling vision of what results from successfully implementing the change.</p>
+<h4>SAFe Implementation Roadmap (workbook graphic)</h4>
+<ol><li>Go SAFe: reach the tipping point</li><li>Train Lean-Agile change agents</li><li>Train executives, managers and leaders</li><li>Organize around value</li><li>Create the implementation plan</li><li>Prepare for ART launch</li><li>Train teams and launch ART</li><li>Coach ART execution</li><li>Launch more ARTs and value streams</li><li>Enhance the portfolio</li><li>Accelerate</li></ol>
+<p>A <b>Lean-Agile Center of Excellence</b> band runs alongside the early steps. At the center of the graphic is <b>Measure and Grow</b>, surrounded by the business results: engagement (10–50%), time-to-market (30–75%), quality (25–75%) and productivity (20–50%).</p>
+<p>Motto: <b>Train everyone. Launch trains.</b></p>
+<div class="trap">After "Organize around value" comes "Create the implementation plan", then "Prepare for ART launch".</div>
+<h4>Measure and Grow</h4>
+<p>Each portfolio evaluates its progress toward Business Agility with the <b>Business Agility assessment</b>: create a high-level summary, then analyze the results to identify opportunities to improve.</p>`,
+
+aiLead: `
+<p>AI helps leaders <b>see, learn and respond faster without replacing leadership judgment</b> (see <b>Applying AI tools to LPM</b> for how). Using it responsibly comes down to three aspects.</p>
+<h4>Three aspects of responsible AI</h4>
+<table>
+<tr><th>Trustworthy</th><td>Does what it's designed to do reliably and securely: <b>privacy, security, resilience, reliability, accuracy</b></td></tr>
+<tr><th>Explainable</th><td>Humans can understand how outputs are formed: <b>transparency, interpretability, accountability</b></td></tr>
+<tr><th>Human-centric</th><td>Does no harm, respects social norms: <b>safety, fairness, ethics, inclusiveness, sustainability, compliance</b></td></tr></table>
+<p>Case: AI recommends instantly moving four security experts and cancelling hires. Ask: Does it have the whole picture (trustworthy)? Can it justify its logic (explainable)? What about morale and leadership's role (human-centric)? Leaders decide.</p>`
+};
+
+/* ============ MEMORIZE LISTS ============ ordered:true means sequence matters */
+const LISTS = [
+ { id:"lean5", topic:"mindset", title:"Five Lean thinking principles", ordered:true, items:["Precisely specify value by product","Identify the value stream for each product","Make value flow without interruptions","Let the customer pull value from the producer","Pursue perfection"], hook:"Value → Stream → Flow → Pull → Perfection" },
+ { id:"manifesto", topic:"mindset", title:"Agile Manifesto values (left side wins)", ordered:false, items:["Individuals and interactions over processes and tools","Working software over comprehensive documentation","Customer collaboration over contract negotiation","Responding to change over following a plan"], hook:"I-W-C-R: “I Want Customer Response”" },
+ { id:"values4", topic:"values", title:"SAFe Core Values", ordered:false, items:["Alignment","Transparency","Respect for people","Relentless improvement"], hook:"A TRR-ain: Alignment, Transparency, Respect, Relentless" },
+ { id:"princ10", topic:"principles", title:"Ten SAFe Lean-Agile principles", ordered:true, items:["Take an economic view","Apply systems thinking","Assume variability; preserve options","Build incrementally with fast, integrated learning cycles","Base milestones on objective evaluation of working systems","Make value flow without interruptions","Apply cadence, synchronize with cross-domain planning","Unlock the intrinsic motivation of knowledge workers","Decentralize decision-making","Organize around value"], hook:"Economics → Systems → Variability → Increments → Milestones → Flow → Cadence → Motivation → Decentralize → Value" },
+ { id:"amp", topic:"principles", title:"Intrinsic motivation (Pink)", ordered:false, items:["Autonomy","Mastery","Purpose"], hook:"AMP up knowledge workers" },
+ { id:"centralize", topic:"principles", title:"Decisions to centralize", ordered:false, items:["Infrequent","Long-lasting","Significant economies of scale"], hook:"Decentralize the rest: frequent, time-critical, needs local information" },
+ { id:"sys", topic:"principles", title:"Attributes of systems thinking", ordered:false, items:["Optimizing a component does not optimize the system","For the system to behave well, a higher-level understanding of behavior and architecture is required","The value of a system passes through its interconnections","A system can evolve no faster than its slowest integration point"] },
+ { id:"disc5", topic:"disc", title:"Five disciplines of the Lean-Agile organization (2026)", ordered:false, items:["Team and Technical Agility","Product Development Flow","Large Solution Integration and Delivery","Lean Portfolio Management","Leadership and Culture"] },
+ { id:"aiNest", topic:"ai", title:"AI layers, broadest to narrowest", ordered:true, items:["Artificial Intelligence","Machine Learning","Deep Learning","Generative AI"] },
+ { id:"genai", topic:"ai", title:"Three types of GenAI", ordered:false, items:["LLMs and prompting","Retrieval-Augmented Generation (RAG)","Agentic AI"] },
+ { id:"airisk", topic:"ai", title:"Common AI risks", ordered:false, items:["Bias","Hallucination","Data leaks"] },
+ { id:"airesp", topic:"ai", title:"Responsible AI use", ordered:false, items:["Assume it's public","Be the skeptic","Know the rules","Think critically"] },
+ { id:"teamresp", topic:"teams", title:"Agile Team responsibilities", ordered:false, items:["Connecting with the customer","Planning the work","Delivering value","Getting feedback","Improving relentlessly"] },
+ { id:"smtc", topic:"teams", title:"Scrum Master / Team Coach responsibilities", ordered:false, items:["Facilitates PI Planning","Supports iterations","Improves flow","Builds high-performing teams","Improves ART performance"] },
+ { id:"po", topic:"teams", title:"Product Owner responsibilities", ordered:false, items:["Connects with the customer","Contributes to the vision and roadmap","Manages and prioritizes the team backlog","Supports the team in delivering value","Gets and applies feedback"] },
+ { id:"artroles", topic:"arts", title:"ART stakeholders", ordered:false, items:["Release Train Engineer","Product Management","System Architect","Business Owners","System Team","Shared Services"] },
+ { id:"bq5", topic:"quality", title:"Basic Agile quality practices", ordered:false, items:["Shift learning left","Pairing and peer review","Collective ownership and T-shaped skills","Artifact standards and definition of done","Workflow automation"], hook:"Shift, Pair, Own, Standardize, Automate" },
+ { id:"cdp", topic:"devops", title:"Continuous Delivery Pipeline", ordered:true, items:["Continuous Exploration","Continuous Integration","Continuous Deployment","Release on Demand"], hook:"E-I-D-R: “Every Idea Deserves Release”" },
+ { id:"dttools", topic:"customer", title:"Design thinking tools", ordered:false, items:["Gemba walks","Personas","Empathy maps","Journey maps","Story mapping","Prototyping"] },
+ { id:"sp4", topic:"backlog", title:"What a story point represents", ordered:false, items:["Volume","Complexity","Knowledge","Uncertainty"], hook:"V-C-K-U" },
+ { id:"cod", topic:"backlog", title:"Components of Cost of Delay", ordered:false, items:["User-business value","Time criticality","Risk reduction and/or opportunity enablement"] },
+ { id:"prompt", topic:"backlog", title:"Basic AI prompt structure", ordered:true, items:["Goal","Role","Task","Context","Details"] },
+ { id:"pipd1", topic:"pip", title:"PI Planning day 1 agenda", ordered:true, items:["Business context","Product/solution vision","Architecture vision and development practices","Planning context and lunch","Team breakouts","Draft plan review","Management review and problem-solving"] },
+ { id:"pipd2", topic:"pip", title:"PI Planning day 2 agenda", ordered:true, items:["Planning adjustments","Team breakouts","Final plan review and lunch","ART PI risks","PI confidence vote","Plan rework if necessary","Planning retrospective and moving forward"] },
+ { id:"pipben", topic:"pip", title:"Benefits of PI Planning", ordered:false, items:["Personal communication across all team members and stakeholders","Aligning development to business goals","Identifying dependencies and fostering cross-team collaboration","Just the right amount of architecture and Lean UX guidance","Matching demand to capacity; eliminating excess WIP","Fast decision-making"] },
+ { id:"roam", topic:"pip", title:"ROAM", ordered:true, items:["Resolved","Owned","Accepted","Mitigated"] },
+ { id:"fpr", topic:"pip", title:"Final plan review agenda", ordered:true, items:["Changes to capacity and load","Final PI objectives with business value","ART PI risks and impediments","Q&A session"] },
+ { id:"artkanban", topic:"execute", title:"ART Kanban states", ordered:true, items:["Funnel","Analyzing","Ready","Implementing","Validating on staging","Deploying to production","Releasing","Done"] },
+ { id:"ia3", topic:"execute", title:"Three parts of Inspect and Adapt", ordered:true, items:["PI System Demo","Quantitative and qualitative measurement","Problem-solving workshop"] },
+ { id:"psw", topic:"execute", title:"Problem-solving workshop steps", ordered:true, items:["Agree on the problem to solve","Apply root cause analysis and five whys","Identify the biggest root cause using Pareto analysis","Restate the new problem for the biggest root cause","Brainstorm solutions","Identify improvement backlog items"] },
+ { id:"ip", topic:"execute", title:"Purposes of the IP iteration", ordered:false, items:["Innovation","Planning","Estimating guard band for cadence-based delivery"] },
+ { id:"fsv", topic:"portfolio", title:"Envisioning the future state", ordered:true, items:["Explore possibilities","Make decisions","Identify epics"] },
+ { id:"swot", topic:"portfolio", title:"SWOT", ordered:true, items:["Strengths (internal)","Weaknesses (internal)","Opportunities (external)","Threats (external)"] },
+ { id:"themeInf", topic:"themes", title:"What strategic themes influence", ordered:false, items:["Portfolio, product and solution visions","Backlogs and prioritization","Budgets and funding","Decision-making"] },
+ { id:"ehs", topic:"epics", title:"Epic hypothesis statement: major fields", ordered:true, items:["Epic description (for… who… the… is a… that… unlike… our solution…)","Business outcomes","Leading indicators","Nonfunctional requirements"] },
+ { id:"guard", topic:"budget", title:"Four Lean budget guardrails", ordered:true, items:["Guiding investments by horizon","Applying capacity allocation","Approving significant initiatives","Continuous Business Owner engagement"], hook:"H-C-A-B: “Horizons Can Always Balance”" },
+ { id:"epicTypes", topic:"epics", title:"Two types of epics", ordered:false, items:["Business epics","Enabler epics"] },
+ { id:"pk", topic:"pkanban", title:"Portfolio Kanban states", ordered:true, items:["Funnel","Reviewing","Analyzing","Ready","Implementing (MVP, then Persevere)","Done"], hook:"Fresh Royals Always Ride In Dignity" },
+ { id:"aiAccel", topic:"aiLpm", title:"AI as a leadership accelerator for LPM", ordered:false, items:["Learn faster from emerging signals and feedback","Reduce decision latency while preserving deliberation","Challenge bias and assumptions more consistently","Focus leadership attention on vision, trade-offs and outcomes"] },
+ { id:"aiEpic", topic:"aiLpm", title:"How AI can strengthen an epic hypothesis statement", ordered:false, items:["Check clarity of the for-who / what / why hypothesis","Identify missing or weak business outcomes","Surface unclear or lagging leading indicators","Highlight potential NFR gaps or assumptions","Expose optimism bias or vague success criteria","Identify implicit assumptions in the hypothesis"] },
+ { id:"lbe", topic:"lead", title:"Leading by example", ordered:false, items:["Authenticity","Emotional competence","Courage","Growing others","Decentralized decision-making","Insatiable learning"] },
+ { id:"kotter", topic:"change", title:"Kotter's 8 accelerators", ordered:true, items:["Create a sense of urgency","Build a guiding coalition","Form a strategic vision","Enlist a volunteer army","Enable action by removing barriers","Generate short-term wins","Sustain acceleration","Institute change"], hook:"Urgency, Coalition, Vision, Army, Barriers, Wins, Sustain, Institute" },
+ { id:"roadmap", topic:"change", title:"SAFe Implementation Roadmap", ordered:true, items:["Go SAFe: reach the tipping point","Train Lean-Agile change agents","Train executives, managers and leaders","Organize around value","Create the implementation plan","Prepare for ART launch","Train teams and launch ART","Coach ART execution","Launch more ARTs and value streams","Enhance the portfolio","Accelerate"], hook:"Train everyone. Launch trains." },
+ { id:"raiAspects", topic:"aiLead", title:"Three aspects of responsible AI", ordered:false, items:["Trustworthy","Explainable","Human-centric"] },
+ { id:"trust", topic:"aiLead", title:"Trustworthy AI attributes", ordered:false, items:["Privacy","Security","Resilience","Reliability","Accuracy"] },
+ { id:"explain", topic:"aiLead", title:"Explainable AI attributes", ordered:false, items:["Transparency","Interpretability","Accountability"] },
+ { id:"humanc", topic:"aiLead", title:"Human-centric AI attributes", ordered:false, items:["Safety","Fairness","Ethics","Inclusiveness","Sustainability","Compliance"] }
+];
+
+/* ============ SORT DRILLS: drag each statement into its bucket ============ */
+const SORTS = [
+ { id:"sortValues", topic:"values", title:"Which Core Value?", buckets:["Alignment","Transparency","Respect for people","Relentless improvement"], items:[
+  ["Communicate the vision, mission and strategy",0],["Connect strategy to execution",0],["Speak with a common language",0],["Constantly check for understanding",0],["Understand your customer",0],
+  ["Create a trust-based environment",1],["Communicate directly, openly and honestly",1],["Turn mistakes into learning moments",1],["Visualize work",1],["Provide ready access to needed information",1],
+  ["Hold precious what it is to be human",2],["Value diversity of people and opinions",2],["Grow people through coaching and mentoring",2],["Embrace “your customer is whoever consumes your work”",2],["Build long-term partnerships based on mutual benefit",2],
+  ["Create a constant sense of urgency",3],["Build a problem-solving culture",3],["Reflect and adapt frequently",3],["Let facts guide improvements",3],["Provide time and space for innovation",3]]},
+ { id:"sortCentral", topic:"principles", title:"Centralize or decentralize?", buckets:["Centralize","Decentralize"], items:[
+  ["Internationalization strategy",0],["Common technology platform",0],["Compensation strategy",0],["Defining strategic themes",0],["Defining PI dates",0],
+  ["Team and ART backlog decisions",1],["Point release to a customer",1],["Feature criteria",1],["Team backlog refinement",1]]},
+ { id:"sortRoles", topic:"arts", title:"Who does this?", buckets:["RTE","Product Management","System Architect","Business Owners","System Team","Product Owner","SM/Team Coach"], items:[
+  ["Coaches the ART and facilitates ART events",0],["Facilitates the Coach Sync",0],["Owns, defines and prioritizes the ART backlog",1],["Owns feature priorities in PI Planning",1],["Provides architectural guidance and technical enablement",2],["Asked whether they accept the final PI plan",3],["Assigns business value to team PI objectives",3],["Provides processes and tools to integrate and evaluate assets early and often",4],["Content authority at the story level in PI Planning",5],["Manages and prioritizes the team backlog",5],["Manages the timebox, dependencies and ambiguities in PI Planning",6],["Builds high-performing teams",6]]},
+ { id:"sortSource", topic:"mindset", title:"Lean thinking, Agile Manifesto, or SAFe Principle?", buckets:["Lean thinking","Agile Manifesto","SAFe Principle"], items:[
+  ["Precisely specify value by product",0],["Let the customer pull value from the producer",0],["Pursue perfection",0],["Identify the value stream for each product",0],
+  ["Responding to change over following a plan",1],["Customer collaboration over contract negotiation",1],["Working software is the primary measure of progress",1],["Simplicity — maximizing work not done — is essential",1],
+  ["Take an economic view",2],["Apply systems thinking",2],["Decentralize decision-making",2],["Organize around value",2]]},
+ { id:"sortGuard", topic:"budget", title:"Which guardrail?", buckets:["Guiding investments by horizon","Applying capacity allocation","Approving significant initiatives","Continuous Business Owner engagement"], items:[
+  ["Ensure the mix of investments balances near-term opportunities with long-term strategy and growth",0],["Balance the backlog of new features with continuous investment in the architectural runway",1],["Use a percentage of the train's capacity for enablers",1],["Ensure large, significant investments (epics) are approved appropriately",2],["Actively engage Business Owners",3],["Ensure the alignment of ART and portfolio priorities",3]]},
+ { id:"sortRai", topic:"aiLead", title:"Which aspect of responsible AI?", buckets:["Trustworthy","Explainable","Human-centric"], items:[
+  ["Privacy",0],["Security",0],["Resilience",0],["Reliability",0],["Accuracy",0],["Transparency",1],["Interpretability",1],["Accountability",1],["Safety",2],["Fairness",2],["Ethics",2],["Inclusiveness",2],["Sustainability",2],["Compliance",2]]},
+ { id:"sortLead", topic:"lead", title:"Which leading-by-example attribute?", buckets:["Authenticity","Emotional competence","Courage","Growing others","Decentralized decision-making","Insatiable learning"], items:[
+  ["Model desired professional and ethical behaviors",0],["Self-awareness, self-regulation, motivation, empathy, social skills",1],["Guide the organization through rapidly changing dynamics",2],["Provide guidance so employees take on increasing responsibility",3],["Move authority to where the information exists",4],["Voluntary, self-motivated pursuit of knowledge",5]]}
+];
+
+/* ============ FLASHCARDS: [topic, front, back] ============ */
+const CARDS = [
+["principles", "What does a dual operating system for Business Agility balance?", "Efficiency and stability with speed of innovation, with customer centricity at the center."],
+["digital","SAFe business benefits (case studies)","10–50% happier employees · 30–75% faster time-to-market · 20–50% more productivity · 25–75% better quality"],
+["digital","Which technological revolution are we in (2026 course)?","The Age of Artificial Intelligence (after the Age of Software and Digital)."],
+["digital","Best measure of SAFe success","The ability to solve real business problems."],
+["disc","Which discipline 'enables strategy agility' and aligns strategy with execution?","Lean Portfolio Management."],
+["disc","Which discipline is 'Accelerating value delivery'?","Team and Technical Agility."],
+["disc","Which discipline is 'Developing innovative customer-centric products'?","Product Development Flow."],
+["disc","Which discipline is 'Building large-scale systems'?","Large Solution Integration and Delivery."],
+["disc","Which discipline is 'Establishing a new way of working'?","Leadership and Culture."],
+["mindset","The five Lean thinking principles","1 Precisely specify value by product · 2 Identify the value stream · 3 Make value flow without interruptions · 4 Let the customer pull value · 5 Pursue perfection"],
+["mindset","What does a value stream include?","All activities from recognizing an opportunity through release and validation — the steps, flow of information and material, and the people."],
+["mindset", "When making value flow without interruptions, what do you hunt for?", "Delays."],
+["mindset","Flow efficiency: 6 hours of work delivered in 7 weeks","1 day of value ÷ 49 days ≈ 2%."],
+["mindset","The four Agile Manifesto values","Individuals and interactions over processes and tools · Working software over comprehensive documentation · Customer collaboration over contract negotiation · Responding to change over following a plan"],
+["mindset","Is 'Working software is the primary measure of progress' a value or a principle?","One of the 12 principles behind the Agile Manifesto, not one of the four values."],
+["values","The four SAFe Core Values","Alignment · Transparency · Respect for people · Relentless improvement"],
+["values","'Visualize work' is which Core Value?","Transparency."],
+["values", "'Reflect and adapt frequently' is which Core Value?", "Relentless improvement."],
+["values","'Your customer is whoever consumes your work' is which Core Value?","Respect for people."],
+["values","'Connect strategy to execution' is which Core Value?","Alignment."],
+["values", "'Communicate directly, openly and honestly' is which Core Value?", "Transparency."],
+["values","'Provide time and space for innovation' is which Core Value?","Relentless improvement."],
+["principles", "Principle #1", "Take an economic view — sequence jobs for maximum benefit, don't consider money already spent, and quantify the cost of delay."],
+["principles","Principle #2","Apply systems thinking."],
+["principles","Principle #3","Assume variability; preserve options."],
+["principles","Principle #4","Build incrementally with fast, integrated learning cycles."],
+["principles","Principle #5","Base milestones on objective evaluation of working systems."],
+["principles","Principle #6","Make value flow without interruptions."],
+["principles","Principle #7","Apply cadence, synchronize with cross-domain planning."],
+["principles","Principle #8","Unlock the intrinsic motivation of knowledge workers."],
+["principles","Principle #9","Decentralize decision-making."],
+["principles","Principle #10","Organize around value."],
+["principles","'Optimizing a component does not optimize the system' — which principle?","#2 Apply systems thinking."],
+["principles","Set-based design vs point-based design","Set-based keeps multiple design options open and eliminates alternatives through learning; point-based picks one option early, leaving too much to adjust later."],
+["principles","Problems with phase-gate milestones","Force design decisions too early (false-positive feasibility), assume a point solution, create huge batches and long queues, centralize requirements and design."],
+["principles", "What do small batch sizes enable?", "Faster learning cycles (Principle #4) and flow; small batches finished far sooner in the coin activity, and workflow automation enables them."],
+["principles","Cadence vs synchronization","Cadence makes events predictable and lowers cost. Synchronization makes multiple events happen at the same time (e.g., aligned iteration dates) for integration and cross-functional trade-offs."],
+["principles","Autonomy, mastery, purpose","Autonomy: control over what, how and with whom. Mastery: urge to get better. Purpose: doing something that matters."],
+["principles", "Main reason to decentralize most decisions", "It reduces the delays caused by waiting on centralized decision-makers."],
+["principles","Which decisions should be centralized?","Infrequent, long-lasting, and those with significant economies of scale."],
+["principles","If you only quantify one thing…","Quantify the cost of delay (Reinertsen)."],
+["ai","AI ⊃ ML ⊃ DL ⊃ GenAI","AI: human-like machine intelligence. ML: learns from data patterns. DL: multi-layer neural networks. GenAI: creates new realistic outputs."],
+["ai","RAG","Retrieval-Augmented Generation: an LLM grounded in trusted, current sources — like giving AI a reference library. Reduces made-up answers."],
+["ai","Agentic AI","Builds on LLMs and RAG to pursue a goal, take initiative and coordinate multiple steps while maintaining accountability."],
+["ai","Hallucination","AI creates outputs that seem wrong or make no sense because of flaws in its data or design."],
+["ai","Four habits of responsible AI use","Assume it's public · Be the skeptic · Know the rules · Think critically"],
+["ai","Garbage in, garbage out","AI output is only as good as its data; it may turn bad data into output that looks good."],
+["teams","Define an Agile Team","Cross-functional group of typically ten or fewer people with all the skills to define, build, test and deliver value."],
+["teams","Two specialty roles on an Agile Team","Scrum Master/Team Coach and Product Owner."],
+["teams","Typical iteration length in SAFe Scrum","Two weeks."],
+["arts","Define an ART","Virtual organization of 5–12 teams (50–125+ people), synchronized on a PI cadence, aligned to a common mission via a single ART backlog."],
+["arts","System Team","Provides processes and tools to integrate and evaluate assets early and often (supports integration and the System Demo)."],
+["arts","Shared Services","Specialty roles, people and services needed for an ART's success but not dedicated full-time."],
+["arts", "Business Owners", "Key stakeholders on the ART. In PI Planning they assign business value (1–10) to team PI objectives and are asked whether they accept the final plan."],
+["arts", "RTE", "Release Train Engineer: a coach for the ART who typically facilitates ART events."],
+["arts","Development vs operational value stream","Development value streams build the solutions that operational value streams use to deliver value to customers."],
+["quality","Five basic Agile quality practices","Shift learning left · Pairing and peer review · Collective ownership and T-shaped skills · Artifact standards and DoD · Workflow automation"],
+["quality","Shift learning left","Reveal problems sooner and take corrective action with minimum impact."],
+["quality","Five built-in quality domains","Business functions, software applications, IT systems, hardware, cyber-physical systems."],
+["devops","Four aspects of the Continuous Delivery Pipeline","Continuous Exploration · Continuous Integration · Continuous Deployment · Release on Demand"],
+["devops","Benefit of separating deploy from release","Test background and foreground processes in the real production environment before exposing features; release timing becomes a business decision."],
+["devops","Feature toggles","Hide deployed functionality until the business decides to release it."],
+["devops","DevOps aims to maximize…","Both speed and stability — development and operations working together."],
+["customer", "Why practice customer centricity?", "To understand the customer's needs and create positive experiences through whole-product solutions."],
+["customer","Empathy map quadrants","What they see, hear, say, do, think and feel (plus who we empathize with and what they need to do)."],
+["customer","Personas","Characterizations of people who might use the product; convey problems, context and triggers without unnecessary detail."],
+["customer","Journey map","Designs the end-to-end customer experience across stages (e.g., decide, learn, choose, apply, purchase, complete)."],
+["customer", "Two spaces of design thinking", "Problem space (understand the problem) and solution space (design the right solution)."],
+["backlog","Feature","Functionality delivering business value; has benefit hypothesis and acceptance criteria; fits in one PI for one ART."],
+["backlog","Enabler","Backlog item that extends the architectural runway or improves the value stream: exploration, architecture, infrastructure, compliance."],
+["backlog","Story","Small increment of value built in days; fits in one iteration for one team; user-voice form 'As a… I want… so that…'."],
+["backlog","Story points represent…","Volume, complexity, knowledge and uncertainty — relative, not tied to a unit."],
+["backlog","WSJF formula","Cost of Delay ÷ Job size (duration)."],
+["backlog","Cost of Delay formula","User-business value + Time criticality + Risk reduction and/or opportunity enablement."],
+["backlog","Capacity allocation","A percentage of the train's PI capacity reserved for enablers that extend the runway."],
+["backlog","Estimating poker steps","Get cards · read job · privately select · flip together · discuss differences · re-estimate."],
+["backlog","Who participates in WSJF?","Business Owners, Product Managers, affected teams and other stakeholders."],
+["pip","How often and how long is PI Planning?","Two days every 8–12 weeks (10 typical)."],
+["pip","Who owns feature priorities in PI Planning?","Product Management."],
+["pip", "Product Owner's authority during PI Planning", "Content authority over stories: they decide story-level questions for their team."],
+["pip","SM/TC responsibility in PI Planning","Manage the timebox, dependencies and ambiguities."],
+["pip","Team capacity rule of thumb","8 points per full-time developer/tester per iteration, minus 1 per vacation day; exclude SM/TC and PO."],
+["pip","Uncommitted objectives","Planned work outside the commitment; get business value and count toward load; improve predictability."],
+["pip","ROAM","Resolved, Owned, Accepted, Mitigated."],
+["pip", "Three things shown on the ART planning board", "Feature delivery dates, significant dependencies (red string) and milestones/events."],
+["pip","Business value scale for PI objectives","1 (low) to 10 (high), assigned by Business Owners during day 2 breakouts."],
+["pip","Two parts of the PI commitment","Do everything in our power to meet the objectives; escalate immediately if they become unachievable."],
+["pip","Management review and problem-solving happens…","At the end of day 1. Adjustments are presented at the start of day 2."],
+["execute","Coach Sync","RTE-facilitated sync of SM/TCs on risks, dependencies, progress and impediments; weekly or more, 30–60 min, then a meet-after."],
+["execute","PO Sync","RTE- or PM-facilitated sync on progress, scope and priority adjustments."],
+["execute","ART Sync","Coach Sync + PO Sync."],
+["execute","System Demo timing","Every two weeks, after the iteration review, lagging at most one iteration, from a staging environment."],
+["execute","IP iteration purposes","Innovation, planning, and an estimating guard band for cadence-based delivery."],
+["execute","Three parts of I&A","PI System Demo · Quantitative and qualitative measurement · Problem-solving workshop"],
+["execute","ART predictability measure","Actual business value achieved ÷ planned business value. Target 80–100%."],
+["execute","I&A timebox","Three to four hours per PI."],
+["portfolio", "Define a SAFe portfolio", "A collection of development value streams; each builds, supports and maintains solutions delivered to internal or external customers."],
+["portfolio", "Portfolio canvas: purpose", "Captures the portfolio's current state (value streams, solutions, customers, budget, KPIs) and is reused to describe the future state."],
+["portfolio","SWOT vs TOWS","SWOT uncovers the current situation; TOWS identifies strategic options to build a better future state."],
+["portfolio","Portfolio vision metaphor","A postcard from the future: aspirational yet realistic, motivational."],
+["themes","Strategic themes","Differentiating business objectives connecting the portfolio to the enterprise strategy."],
+["themes", "Four areas strategic themes shape", "Visions, backlogs and prioritization, budgets and funding (Lean budgets), decision-making."],
+["themes","Good vs bad strategic theme","Good: 'Expand autonomous delivery into retail'. Bad: 'Increase shareholder wealth'."],
+["epics","Define an epic","A significant solution development initiative."],
+["epics","Epic hypothesis statement fields","Epic description (for… who… the… is a… that… unlike… our solution…), business outcomes, leading indicators, NFRs."],
+["epics","Leading indicators","Early measures that help predict the business outcomes."],
+["epics","What an epic needs in Analyzing","Lean business case, MVP definition, Epic Owner, and portfolio leadership approval (go/no-go)."],
+["epics","MVP hypothesis proven?","Yes → persevere. No → pivot (new epic and hypothesis) or stop."],
+["budget","Problems with project cost-center budgeting","Slow complex budgeting, utilization-based planning, low throughput, moves people to the work; overruns cause re-budgeting and blame."],
+["budget","Lean budgeting in one phrase","Fund value streams, not projects."],
+["budget", "What do Lean budget guardrails describe?", "Portfolio-level budgeting, spending and governance policies."],
+["budget", "Four Lean budget guardrails", "Guiding investments by horizon · Applying capacity allocation · Approving significant initiatives · Continuous Business Owner engagement"],
+["budget", "Guardrail: guiding investments by horizon", "Ensure the mix of investments balances near-term opportunities with long-term strategy and growth."],
+["budget", "Guardrail: applying capacity allocation", "Balance the backlog of new features with the need to continuously invest in the architectural runway."],
+["budget", "Guardrail: approving significant initiatives", "Ensure large, significant investments (epics) are approved appropriately."],
+["budget", "Guardrail: continuous Business Owner engagement", "Actively engage Business Owners to ensure the alignment of ART and portfolio priorities."],
+["epics", "Two types of epics", "Business epics directly deliver business value; enabler epics support the architectural runway and future business functionality."],
+["epics", "How far do portfolio epics typically reach?", "They're typically cross-cutting, spanning multiple value streams and PIs."],
+["mindset", "Why focus on delays to cut time-to-market?", "Most process problems surface as delays, most time to market is spent in them, and reducing delays is the fastest way to reduce time-to-market."],
+["pkanban","Portfolio Kanban states","Funnel · Reviewing · Analyzing · Ready · Implementing (MVP, Persevere) · Done"],
+["pkanban", "Portfolio Kanban: purposes", "Makes big initiatives visible, structures epic analysis and decisions, limits WIP, prevents unrealistic expectations, gives a quantitative basis for decisions."],
+["pkanban","When is an epic Done?","When LPM governance is no longer required."],
+["pkanban","Idea below the epic threshold?","Move it to the appropriate ART Kanban."],
+["aiLpm", "Why AI matters for portfolio leaders", "Portfolios are complex and fast-changing, leaders must synthesize strategy, investment, flow and outcomes, and signal volume often exceeds human capacity."],
+["aiLpm", "Four ways AI accelerates portfolio leadership", "Learn faster from signals · reduce decision latency while preserving deliberation · challenge bias and assumptions · focus attention on vision, trade-offs and outcomes"],
+["aiLpm", "Ways AI can improve an epic hypothesis statement", "Check for-who/what/why clarity, find weak business outcomes, surface lagging leading indicators, flag NFR gaps, expose optimism bias, identify hidden assumptions."],
+["aiLpm", "Who owns the go/no-go decision when AI reviews an epic?", "Portfolio leadership (with the Epic Owner). AI informs the decision; people make it."],
+["change", "What runs alongside the early steps of the Implementation Roadmap?", "A Lean-Agile Center of Excellence band; Measure and Grow sits at the center of the graphic."],
+["lead","Six leading-by-example attributes","Authenticity · Emotional competence · Courage · Growing others · Decentralized decision-making · Insatiable learning"],
+["lead", "Authenticity (leading by example)", "Modeling desired professional and ethical behaviors."],
+["lead","Emotional competence components","Self-awareness, self-regulation, motivation, empathy, social skills."],
+["change", "Kotter accelerator #1", "Create a sense of urgency."],
+["change","Kotter's 8 accelerators","Urgency · Guiding coalition · Strategic vision · Volunteer army · Remove barriers · Short-term wins · Sustain acceleration · Institute change"],
+["change","The Big Opportunity","The compelling vision at the center of Kotter's accelerators: the results of successful change."],
+["change", "Roadmap: what follows 'Organize around value'?", "Create the implementation plan, then Prepare for ART launch."],
+["change", "First four roadmap steps", "Go SAFe: reach the tipping point · Train Lean-Agile change agents · Train executives, managers and leaders · Organize around value"],
+["change","Last three roadmap steps","Launch more ARTs and value streams · Enhance the portfolio · Accelerate"],
+["aiLead","Three aspects of responsible AI","Trustworthy · Explainable · Human-centric"],
+["aiLead","Trustworthy AI attributes","Privacy, security, resilience, reliability, accuracy."],
+["aiLead","Explainable AI attributes","Transparency, interpretability, accountability."],
+["aiLead","Human-centric AI attributes","Safety, fairness, ethics, inclusiveness, sustainability, compliance."],
+];
+
+/* ============ QUESTIONS: [topic, question, correct, [distractors], explanation] ============ */
+const QUESTIONS = [
+// digital
+["principles", "A dual operating system for Business Agility balances which two qualities?", "Efficiency and stability with speed of innovation", ["Cost control with utilization", "Compliance with documentation", "Centralization with standardization"], "Workbook slide: efficiency and stability, speed of innovation, with customer centricity at the center."],
+["digital", "According to SAFe case studies, what range of faster time-to-market do customers report?", "30–75%", ["10–50%", "20–50%", "25–75%"], "10–50% engagement, 30–75% time-to-market, 20–50% productivity, 25–75% quality."],
+["digital", "According to Deming, what is true about management's obligations for quality and productivity?", "They cannot be delegated", ["They belong to the quality department", "They can be delegated to SPCs", "They apply only to executives"], "'These obligations can not be delegated.' Leaders must know what they're committed to."],
+["digital", "What is the best measure of SAFe success?", "The ability to solve real business problems", ["Number of ARTs launched", "Percentage of people trained", "Adoption of SAFe terminology"], "Stated directly in the 2026 workbook."],
+["disc", "A portfolio's strategy has shifted, but teams are still funded and working on last year's priorities. Which discipline addresses this gap?", "Lean Portfolio Management", ["Large Solution Integration and Delivery", "Product Development Flow", "Leadership and Culture"], "LPM enables strategy agility by connecting strategy, funding and execution."],
+["disc", "Pairing, shifting learning left and a definition of done are practices from which discipline?", "Team and Technical Agility", ["Lean Portfolio Management", "Leadership and Culture", "Large Solution Integration and Delivery"], "Built-in quality practices sit in Team and Technical Agility."],
+["disc", "Which discipline of the Lean-Agile organization is described as 'Establishing a new way of working'?", "Leadership and Culture", ["Team and Technical Agility", "Product Development Flow", "Lean Portfolio Management"], "Leadership and Culture establishes the new way of working."],
+["disc", "Which discipline of the Lean-Agile organization is about building large-scale systems?", "Large Solution Integration and Delivery", ["Product Development Flow", "Team and Technical Agility", "Lean Portfolio Management"], "Large Solution Integration and Delivery: building large-scale systems."],
+["disc", "How many disciplines does the AI-Empowered Leading SAFe course describe for the Lean-Agile organization?", "Five", ["Seven", "Four", "Ten"], "LPM, Large Solution Integration and Delivery, Product Development Flow, Team and Technical Agility, Leadership and Culture."],
+["mindset", "Where does 'Precisely specify value by product' fall in the sequence of Lean thinking principles?", "First", ["Second", "Third", "Fifth"], "1 Specify value · 2 Identify the value stream · 3 Make value flow · 4 Customer pull · 5 Pursue perfection."],
+["mindset", "Which of these is NOT one of the five Lean thinking principles?", "Apply cadence, synchronize with cross-domain planning", ["Pursue perfection", "Identify the value stream for each product", "Let the customer pull value from the producer"], "Cadence and synchronization is SAFe Principle #7, not a Lean thinking principle."],
+["mindset", "In Lean thinking, what should trigger the flow of work?", "Customer demand pulling value from the producer", ["Product Management pushing new features", "The producer maximizing utilization", "A fixed release calendar"], "Lean thinking principle #4: let the customer pull value from the producer."],
+["mindset", "Which describes the span of a value stream?", "From recognizing an opportunity through release and validation", ["From funding approval to code complete", "From requirements sign-off to deployment", "From PI Planning to Inspect and Adapt"], "A value stream covers everything from opportunity to validated release, including the people and the flow of information."],
+["mindset", "A request needs six hours of hands-on work but spends seven weeks waiting in queues and handoffs. Which Lean thinking principle most directly targets this?", "Make value flow without interruptions", ["Precisely specify value by product", "Pursue perfection", "Let the customer pull value from the producer"], "Making value flow means finding and removing the delays between steps."],
+["mindset", "Which correctly states an Agile Manifesto value, with the left side valued more?", "Individuals and interactions over processes and tools", ["Processes and tools over individuals and interactions", "Comprehensive documentation over working software", "Following a plan over responding to change"], "The manifesto values the left items more: individuals, working software, customer collaboration, responding to change."],
+["mindset", "A request needs 6 hours of hands-on work but takes 7 weeks to deliver. What is the approximate flow efficiency?", "2%", ["12%", "20%", "50%"], "About 1 day of value over 49 days ≈ 2%."],
+["mindset", "Which two bodies of knowledge form the Lean-Agile mindset?", "Lean thinking and the Agile Manifesto", ["Design thinking and DevOps", "Systems thinking and Scrum", "Kanban and Six Sigma"], "SAFe's Lean-Agile mindset = Lean thinking + Agile values and principles."],
+["mindset", "In the Agile Manifesto, which is valued over 'contract negotiation'?", "Customer collaboration", ["Individuals and interactions", "Working software", "Responding to change"], "Customer collaboration over contract negotiation."],
+["values", "A team runs a root-cause analysis on every escaped defect and tracks the fixes it agrees on. Which Core Value does this most reflect?", "Relentless improvement", ["Alignment", "Transparency", "Respect for people"], "Relentless improvement: problem-solving, reflecting and adapting, letting facts guide improvements."],
+["values", "At the start of PI Planning, Product Management walks the whole ART through the vision and top features. Which Core Value does this most directly support?", "Alignment", ["Transparency", "Respect for people", "Relentless improvement"], "Communicating vision and connecting strategy to execution is Alignment."],
+["values", "Leaders give everyone ready access to the information they need and communicate openly and honestly. Which Core Value is this?", "Transparency", ["Alignment", "Respect for people", "Relentless improvement"], "Transparency includes open, honest communication and ready access to information."],
+["values", "'Embrace: your customer is whoever consumes your work' reflects which Core Value?", "Respect for people", ["Alignment", "Transparency", "Relentless improvement"], "It appears under Respect for people."],
+["values", "'Let facts guide improvements' is an example of which Core Value?", "Relentless improvement", ["Transparency", "Alignment", "Respect for people"], "Facts-based improvement is Relentless improvement."],
+["values", "'Speak with a common language' is an example of which Core Value?", "Alignment", ["Transparency", "Respect for people", "Relentless improvement"], "Alignment: vision, strategy to execution, common language, check understanding, understand your customer."],
+["values", "Which is NOT a SAFe Core Value?", "Customer centricity", ["Alignment", "Transparency", "Relentless improvement"], "The four are Alignment, Transparency, Respect for people, Relentless improvement."],
+["principles", "Which practice best reflects Principle #1, Take an economic view?", "Sequencing work by cost of delay", ["Maximizing every team member's utilization", "Weighting decisions by money already spent", "Locking scope early to protect the budget"], "Economic view: sequence jobs for maximum benefit, ignore sunk costs, quantify cost of delay."],
+["principles", "According to Principle #4, what facilitates fast learning cycles?", "Small batch sizes", ["Longer iterations", "Detailed upfront plans", "Larger handoff batches"], "The iterative learning cycle is facilitated by small batch sizes; shorter cycles mean faster learning."],
+["principles", "A team speeds up its own component, but end-to-end delivery doesn't get any faster. Which principle explains why?", "Apply systems thinking", ["Assume variability; preserve options", "Unlock the intrinsic motivation of knowledge workers", "Base milestones on objective evaluation of working systems"], "Optimizing one component doesn't optimize the system; value passes through the interconnections."],
+["principles", "Why does SAFe recommend moving most decisions closer to where the work is done?", "Waiting on centralized decision-makers creates delays", ["Leaders should no longer own strategy", "Local teams always have better strategic context", "It removes the need for governance"], "Decentralizing frequent, time-critical decisions cuts the queue of requests waiting for a decision."],
+["principles", "A manager wants to raise a team's intrinsic motivation. Which action fits SAFe guidance?", "Give the team a clear purpose and room to decide how to do the work", ["Tie bonuses to story points completed", "Assign tasks to individuals each morning", "Add more status reporting"], "Intrinsic motivation comes from autonomy, mastery and purpose."],
+["principles", "Which change would most improve flow through a team's board?", "Splitting work into smaller batches", ["Starting more items in parallel", "Adding an approval step before testing", "Batching handoffs to once per month"], "Small batches move through the system faster with less variability."],
+["principles", "When a team maps its value stream, where is most of the time-to-market usually lost?", "In delays and waiting between steps", ["In hands-on coding time", "In test execution time", "In daily team syncs"], "Most process problems surface as delays; reducing them is the fastest way to cut time-to-market."],
+["principles", "Why do all teams on an ART share the same iteration start and end dates?", "So they can integrate and demonstrate together on a common cadence", ["So managers can compare team velocities", "So each team can choose its own release day", "To reduce the number of retrospectives"], "Synchronized cadence enables integration, System Demos and cross-team planning."],
+["principles", "Which type of decision should be centralized?", "A common technology platform that, once made, is unlikely to change", ["Team backlog refinement", "A point release to a customer", "Feature acceptance criteria"], "Centralize infrequent, long-lasting decisions with economies of scale."],
+["principles", "Which principle uses set-based design?", "Assume variability; preserve options", ["Apply systems thinking", "Take an economic view", "Organize around value"], "Set-based design preserves multiple options to iterate toward the optimum."],
+["principles", "What is a problem with phase-gate milestones?", "They force design decisions too early and encourage false-positive feasibility", ["They limit batch size", "They increase customer feedback", "They decentralize design decisions"], "Principle #5 replaces phase gates with objective evaluation of working systems."],
+["principles", "Which principle is supported by PI System Demos providing objective progress, product and process metrics?", "Base milestones on objective evaluation of working systems", ["Apply systems thinking", "Decentralize decision-making", "Assume variability; preserve options"], "Principle #5."],
+["principles", "According to the economic view, how should money already spent be treated?", "Do not consider it (sunk cost)", ["Weight it heavily in prioritization", "Use it to set WSJF", "Recover it before starting new work"], "'Do not consider money already spent.'"],
+["principles", "'A system can evolve no faster than its slowest integration point' relates to which principle?", "Apply systems thinking", ["Make value flow without interruptions", "Apply cadence", "Organize around value"], "An attribute of systems thinking."],
+["principles", "Delivering on cadence requires what?", "Scope or capacity margin", ["Fixed scope", "Longer iterations", "Centralized planning"], "Workbook note on cadence; the IP iteration provides margin."],
+["principles", "A decision scores Frequent=No, Time-critical=Yes, Economies of scale=Yes. Using the workbook scoring, what should you do?", "Centralize (score 2)", ["Decentralize (score 4)", "Decentralize (score 6)", "Escalate to Business Owners"], "Frequent N=0, Time-critical Y=2, Economies Y=0 → 2. Totals 0–3 centralize."],
+["ai", "Which type of GenAI combines an LLM with trusted sources so responses are grounded in current data?", "Retrieval-Augmented Generation", ["Agentic AI", "Deep learning", "Prompt engineering"], "RAG = LLM + reference library."],
+["ai", "Which type of AI pursues a goal, takes initiative and coordinates multiple steps while maintaining accountability?", "Agentic AI", ["Large Language Model", "RAG", "Machine learning"], "Agentic AI builds on LLMs and RAG."],
+["ai", "Which ordering goes from broadest to narrowest?", "AI → Machine Learning → Deep Learning → GenAI", ["Machine Learning → AI → GenAI → Deep Learning", "GenAI → Deep Learning → AI → Machine Learning", "AI → Deep Learning → Machine Learning → GenAI"], "Each is a subset of the previous."],
+["ai", "An AI tool produces a confident citation to a court case that doesn't exist. What risk is this?", "Hallucination", ["Bias", "Data leak", "Model drift"], "Hallucination: outputs that seem plausible but are wrong."],
+["ai", "Employees paste confidential source code into a public chatbot. Which risk is this?", "Data leak", ["Hallucination", "Bias", "Overfitting"], "Sensitive data exposed through third-party tools."],
+["ai", "According to the course, how should AI-generated content be treated?", "As a first draft that you fact-check and remain responsible for", ["As a final product if the tool is approved", "As more reliable than human analysis", "As confidential by default"], "'Be the skeptic.'"],
+["ai", "What does 'AI changes the speed, not the foundations' imply?", "Faster systems need clear values, decentralized decisions and objective evaluation even more", ["SAFe principles are less relevant with AI", "AI replaces the need for PI Planning", "AI should centralize decisions"], "AI increases decision velocity; foundations keep it safe and aligned."],
+["ai", "Which is a strength of machines rather than humans?", "Finding patterns in large datasets at incredible scale", ["Moral reasoning", "Understanding context and nuance", "Ethical judgment"], "Machines are narrow and task-specific; they lack ethical judgment."],
+["teams", "Which describes a well-formed SAFe Agile Team?", "About ten or fewer people with all the skills to define, build, test and deliver", ["Specialists grouped by function, such as all testers together", "A group of 15–25 led by a project manager", "A team that hands work to a separate test team each iteration"], "Agile Teams are small and cross-functional, with a PO and SM/TC."],
+["teams", "Which two specialty roles are on every Agile Team?", "Scrum Master/Team Coach and Product Owner", ["RTE and Product Manager", "System Architect and Business Owner", "Product Manager and Scrum Master"], "PM, RTE and System Architect are ART roles."],
+["teams", "Which is a Product Owner responsibility?", "Manages and prioritizes the team backlog", ["Facilitates PI Planning", "Builds high-performing teams", "Prioritizes the ART backlog"], "PM prioritizes the ART backlog; SM/TC facilitates and builds teams."],
+["teams", "Which is a Scrum Master/Team Coach responsibility?", "Improves flow", ["Contributes to the vision and roadmap", "Gets and applies customer feedback", "Accepts stories"], "SM/TC: PI Planning facilitation, iterations, flow, high-performing teams, ART performance."],
+["teams", "What do SAFe Scrum and SAFe Team Kanban both emphasize?", "Small batches, controlled WIP and removing delays", ["Fixed two-week iterations", "Detailed upfront plans", "Manager-assigned tasks"], "Both promote value delivery via small batches, WIP control, delay removal, feedback, improvement."],
+["arts", "Which ART group builds the integration environment and helps assemble the full-system increment for each System Demo?", "System Team", ["Business Owners", "Product Management", "A community of practice"], "The System Team provides processes and tools to integrate and evaluate assets early and often."],
+["arts", "What is the typical size of an ART?", "5–12 teams, 50–125+ people", ["2–4 teams, 20–40 people", "10–20 teams, 150–300 people", "Any number of teams on different cadences"], "ARTs are teams of Agile Teams."],
+["arts", "Who owns, defines and prioritizes the ART backlog?", "Product Management", ["Product Owner", "RTE", "Business Owners"], "POs own team backlogs; PM owns the ART backlog."],
+["arts", "Which ART role is described as a coach for the ART?", "Release Train Engineer", ["System Architect", "Product Management", "Business Owners"], "The RTE is a coach for the ART and typically facilitates ART events."],
+["arts", "Specialty roles and services an ART needs but that aren't dedicated full-time are called what?", "Shared Services", ["System Team", "Business Owners", "Communities of Practice"], "E.g., security specialists, data experts."],
+["arts", "What aligns an ART to a common mission?", "A single ART backlog", ["Separate team backlogs only", "A shared manager", "A common release date"], "ARTs share a cadence and a single backlog."],
+["arts", "What is the main management challenge with functional silos?", "Value delivery is inhibited by handoffs and delays across silos", ["Silos make teams too small", "Silos reduce specialization", "Silos increase customer contact"], "Principle #10: value doesn't follow silos — connect them by organizing around value streams."],
+["arts", "Within what should ARTs be built?", "Development value streams", ["Functional departments", "Projects", "Cost centers"], "Identify value streams, then build ARTs within them."],
+["quality", "A team writes tests before code and catches defects within hours instead of weeks. Which basic Agile quality practice does this most illustrate?", "Shift learning left", ["Collective ownership and T-shaped skills", "Artifact standards", "Pairing and peer review"], "Shift learning left: reveal problems sooner and correct them with minimum impact."],
+["quality", "Which quality practice reduces bottlenecks and increases flow?", "Collective ownership and T-shaped skills", ["Artifact standards", "Shift learning left", "Workflow automation"], "Broad skills mean fewer single points of failure."],
+["quality", "Which quality practice enables small batches and reduces errors?", "Workflow automation", ["Pairing and peer review", "Definition of done", "Shift learning left"], "Automation lowers transaction cost, enabling small batches."],
+["quality", "Built-in quality practices apply to which teams?", "Every team, business or technology", ["Only software teams", "Only hardware teams", "Only the System Team"], "Basic Agile quality practices apply to all teams."],
+["devops", "In which part of the Continuous Delivery Pipeline do teams research customer needs and define what to build?", "Continuous Exploration", ["Continuous Integration", "Continuous Deployment", "Release on Demand"], "Exploration comes first, then integration, deployment and release."],
+["devops", "New code is deployed to production behind a feature toggle that is switched off. What can the team now do?", "Verify it in the real production environment before users see it", ["Skip automated testing", "Avoid integrating with other teams", "Release without any business approval"], "Separating deploy from release lets teams validate in production while release stays a business decision."],
+["devops", "Who should decide when deployed functionality is released to customers?", "The business, based on market and customer needs", ["Operations, based on server load", "Developers, as soon as code merges", "The System Team, at the end of each iteration"], "Release on Demand: the timing of a release is a business decision."],
+["devops", "What hides new functionality that has been deployed but not released?", "Feature toggles", ["Staging environments", "Iteration reviews", "Enablers"], "Toggles separate deploy from release."],
+["devops", "What does DevOps optimize for?", "Both speed and stability", ["Development speed only", "Operational stability only", "Compliance only"], "Dev and Ops working together for speed and stability."],
+["devops", "Which statement about the CDP is correct?", "Each ART builds and maintains, or shares, a pipeline", ["Only the System Team uses the pipeline", "There is one pipeline per team", "The pipeline replaces PI Planning"], "Directly from the workbook."],
+["devops", "In the decoupled release example, how often are security updates released?", "On demand", ["Every two weeks", "Monthly", "Quarterly"], "End-user features every two weeks, security updates on demand, back office monthly, major release quarterly."],
+["customer", "A team interviews users and watches them work before designing a feature. Which SAFe concept is it practicing?", "Customer centricity", ["Release on Demand", "Set-based design", "Capacity allocation"], "Customer centricity starts with deeply understanding customer needs."],
+["customer", "Which tool helps teams understand what a customer sees, hears, says, does, thinks and feels?", "Empathy map", ["Journey map", "Persona", "Story map"], "The empathy map builds shared understanding of the customer."],
+["customer", "Which is a government benefit of customer centricity?", "Alignment to mission", ["Greater revenue", "Higher stock price", "Reduced headcount"], "Government: mission alignment, resiliency and sustainability."],
+["customer", "Which tool designs the end-to-end customer experience?", "Journey map", ["Empathy map", "Persona", "Gemba walk"], "Journey maps cover each stage of the experience."],
+["customer", "Design thinking moves through which two spaces?", "Problem space and solution space", ["Funnel and backlog", "Exploration and integration", "Discovery and compliance"], "Understand the problem, then design the right solution."],
+["customer", "How should AI-generated customer research be used?", "To inform, but not replace, customer discovery and validation", ["As a substitute for talking to customers", "Only by executives", "As final requirements"], "Deep research must be reviewed and validated by people."],
+["backlog", "A team sizes one story larger than another mainly because it has more unknowns. Which story-point factor is driving that?", "Uncertainty", ["Volume", "Business value", "Time criticality"], "Story points combine volume, complexity, knowledge and uncertainty."],
+["backlog", "A team must set up a new test environment before upcoming features can use it. What type of backlog item is this?", "Enabler", ["Business feature", "Strategic theme", "PI objective"], "Enablers build the architectural runway: exploration, architecture, infrastructure, compliance."],
+["backlog", "Which technique does Product Management use to rank features in the ART backlog?", "WSJF", ["Velocity", "ROAM", "Estimating poker"], "Features are sequenced by weighted shortest job first."],
+["backlog", "How is WSJF calculated?", "Cost of Delay ÷ Job size", ["Business value × Job size", "Job size ÷ Cost of Delay", "Time criticality + Job size"], "Weighted shortest job first."],
+["backlog", "Which is a component of Cost of Delay?", "Time criticality", ["Job size", "Story points", "Team velocity"], "User-business value + time criticality + RR/OE."],
+["backlog", "Three jobs have equal cost of delay. Which should go first?", "The one with the shortest duration", ["The one with the longest duration", "The one requested first", "The one with most stakeholders"], "With equal CoD, do the shortest job first."],
+["backlog", "Feature A: CoD 9, size 1. Feature B: CoD 15, size 5. Feature C: CoD 3, size 3. What is the WSJF order?", "A, B, C", ["B, A, C", "C, B, A", "B, C, A"], "WSJF: A=9, B=3, C=1."],
+["backlog", "What fits in one PI for one ART?", "Feature", ["Epic", "Story", "Capability for a single team"], "Features fit in a PI; stories fit in an iteration."],
+["backlog", "What fits in one iteration for one team?", "Story", ["Feature", "Epic", "Enabler epic"], "Stories are small increments developed in days."],
+["backlog", "What justifies a feature's development cost and provides business perspective?", "Benefit hypothesis", ["Acceptance criteria", "Story points", "Definition of done"], "Features have a benefit hypothesis and acceptance criteria."],
+["backlog", "What is used to reserve part of an ART's capacity for enablers that extend the runway?", "Capacity allocation", ["WSJF", "Guard band", "Velocity"], "A percentage of PI capacity goes to enablers."],
+["backlog", "Why does estimating poker involve all team members?", "It increases accuracy by including all perspectives and builds shared understanding", ["It's faster than a manager estimating", "It removes the need for discussion", "It ensures estimates are in hours"], "Estimation by a manager or select group negates the benefits."],
+["backlog", "When estimating WSJF with relative values, what rule applies?", "Estimate one column at a time and give the smallest item a 1", ["Estimate all columns for one feature first", "Use hours for job size", "Highest value gets 1"], "Each column needs at least one 1."],
+["backlog", "Which is the basic AI prompt structure in the course template?", "Goal, Role, Task, Context, Details", ["Who, What, When, Where, Why", "Plan, Do, Check, Adjust", "Input, Process, Output"], "From the AI prompting template."],
+["pip", "During a team breakout, a developer asks whether a story's acceptance criteria can be narrowed. Who makes that call?", "The team's Product Owner", ["Business Owners", "The System Architect", "The RTE"], "POs hold content authority at the story level."],
+["pip", "What is the end-of-day-one management meeting at PI Planning used for?", "Adjusting scope, priorities or team assignments based on the draft plans", ["Writing the teams' user stories", "Assigning business value to every objective", "Holding the confidence vote"], "Management review and problem-solving reacts to what the draft plans revealed; changes are shared on day two."],
+["pip", "A team delivers all of its committed PI objectives but not its uncommitted one. How should this be viewed?", "The team met its commitment; uncommitted objectives were never part of it", ["The team missed its commitment", "The team's capacity should be cut next PI", "The uncommitted objective's value is subtracted from the plan"], "Teams commit only to committed objectives; uncommitted ones protect the reliability of that commitment."],
+["pip", "Why do teams plan some objectives as uncommitted?", "To keep the commitment reliable when work carries high uncertainty", ["So Business Owners can skip reviewing them", "So the team can avoid estimating them", "So they move to the next PI automatically"], "Uncommitted objectives improve predictability; they are still planned and valued."],
+["pip", "Business Owners give every one of a team's objectives a business value of 10. What is the problem?", "It removes the prioritization signal the values are meant to provide", ["Values must add up to 50", "Only the RTE may assign values", "Values above 8 need portfolio approval"], "Differentiated business values show what matters most."],
+["pip", "On the ART planning board, what does a red string between two cards represent?", "A dependency", ["A risk the team accepted", "A completed feature", "A team's capacity limit"], "Red strings (or lines) connect features and milestones to their dependencies."],
+["pip", "In ROAM, what does 'Accepted' mean?", "Nothing more can be done; if the risk occurs, release may be compromised", ["The risk has been addressed", "Someone has taken responsibility", "The team has a plan to adjust"], "Resolved, Owned, Accepted, Mitigated."],
+["pip", "A team has five developers and testers, plus a PO and SM/TC, and no vacation. What is the initial capacity per iteration?", "40 points", ["56 points", "35 points", "50 points"], "5 × 8 = 40; exclude PO and SM/TC."],
+["pip", "A six-person dev/test team has two vacation days in total in an iteration. What is its capacity?", "46 points", ["48 points", "40 points", "44 points"], "6 × 8 = 48, minus 1 per vacation day = 46."],
+["pip", "What happens at the end of PI Planning day one?", "Management review and problem-solving", ["The confidence vote", "ROAMing ART PI risks", "Final plan review"], "Management adjusts scope and objectives based on the day's planning."],
+["pip", "When do Business Owners assign business value to team PI objectives?", "During team breakouts on day two", ["During business context on day one", "During Inspect and Adapt", "During the confidence vote"], "Business Owners circulate during the second breakout."],
+["pip", "What is the typical frequency of PI Planning?", "Every 8–12 weeks", ["Every 2 weeks", "Annually", "Every 6 months"], "Two days every 8–12 weeks; 10 weeks is typical."],
+["pip", "What are the two parts of the PI confidence commitment?", "Do everything possible to meet objectives, and escalate immediately if they become unachievable", ["Deliver all stories and all features", "Accept all risks and work overtime", "Freeze scope and avoid changes"], "From the confidence vote slide."],
+["pip", "What should a team do with an objective that has many unknowns?", "Consider moving it to uncommitted and add early spikes", ["Drop it from the plan", "Commit to it with high business value", "Give it to the System Team"], "From the uncommitted objectives guidance."],
+["pip", "What is the responsibility of Scrum Masters/Team Coaches during PI Planning breakouts?", "Manage the timebox, dependencies and ambiguities", ["Write all user stories", "Assign business value", "Own feature priorities"], "Planning guidance slide."],
+["pip", "What is the last activity of PI Planning after commitment?", "Planning retrospective and moving forward", ["Draft plan review", "Management review", "Business context"], "PI Planning ends with a retrospective."],
+["pip", "Which is a benefit of PI Planning?", "Matching demand to capacity and eliminating excess WIP", ["Eliminating the need for System Demos", "Fixing scope for the year", "Replacing team iteration planning"], "One of six benefits."],
+["pip", "How is team velocity established for planning?", "Average output of the last iterations", ["Number of team members × 10", "Manager's estimate", "Hours available ÷ 8"], "E.g., 180 SP over 6 iterations = 30 SP per iteration."],
+["execute", "The ART Kanban's Implementing column is at its WIP limit. What should the ART do?", "Finish work in progress before pulling a new feature", ["Pull the next feature anyway", "Raise the limit for this PI", "Send features back to the funnel"], "WIP limits stop queues from forming and keep work flowing."],
+["execute", "What are the three parts of Inspect and Adapt?", "PI System Demo, quantitative and qualitative measurement, problem-solving workshop", ["Retrospective, planning, demo", "System Demo, PO Sync, Coach Sync", "Business context, vision, breakouts"], "I&A is 3–4 hours per PI."],
+["execute", "Who typically facilitates the Coach Sync?", "RTE", ["Product Management", "Business Owners", "System Architect"], "Coach Sync: RTE with SM/TCs."],
+["execute", "What does the PO Sync provide visibility into?", "Progress, scope and priority adjustments", ["Risks and impediments only", "Code quality", "Budget allocation"], "Coach Sync covers risks, dependencies, impediments."],
+["execute", "When does the System Demo occur?", "After the iteration review, lagging by at most one iteration", ["Only at the end of the PI", "Before iteration planning", "Only when a release is scheduled"], "Full system increment every two weeks."],
+["execute", "Which is a purpose of the IP iteration?", "Estimating guard band for cadence-based delivery", ["Adding unplanned features", "Extending the previous iteration", "Hardening only, with no innovation"], "Innovation, planning, guard band."],
+["execute", "What risk increases without an IP iteration?", "Technical debt grows uncontrollably", ["Too much innovation", "Excess planning time", "Too many System Demos"], "Also: tyranny of the urgent, burnout, no buffer."],
+["execute", "A team planned 50 business value points and achieved 45. What is its predictability?", "90%", ["95%", "85%", "111%"], "45 ÷ 50 = 90%, within the 80–100% target."],
+["execute", "What is the target range for the ART predictability measure?", "80–100%", ["50–70%", "100–120%", "Exactly 100%"], "Predictable enough to run the business."],
+["execute", "Which technique identifies the biggest root cause in the problem-solving workshop?", "Pareto analysis", ["WSJF", "ROAM", "Estimating poker"], "Fishbone + 5 whys, then Pareto voting."],
+["execute", "ART Sync combines which two meetings?", "Coach Sync and PO Sync", ["System Demo and I&A", "Team sync and iteration review", "PI Planning and retrospective"], "ART Sync = Coach Sync + PO Sync."],
+["execute", "Where should the System Demo be run from?", "A staging environment that resembles production", ["Each developer's machine", "Production with live users", "A slide deck"], "Workbook guidance."],
+["portfolio", "An LPM team wants one view of its value streams, solutions, customers, budgets and KPIs as they are today. Which tool should it use?", "Portfolio canvas", ["SWOT analysis", "Lean business case", "ART planning board"], "The portfolio canvas captures the portfolio's current state, and later its future state."],
+["portfolio", "What is a SAFe portfolio?", "A collection of development value streams", ["A collection of projects", "A set of cost centers", "A group of Scrum teams"], "Each value stream builds, supports and maintains solutions delivered to internal or external customers."],
+["portfolio", "What is the key difference between SWOT and TOWS?", "TOWS identifies strategic options for a future state; SWOT uncovers the current situation", ["SWOT is external only", "TOWS replaces the portfolio canvas", "SWOT is for teams, TOWS for ARTs"], "From the workbook."],
+["portfolio", "Which describes a good portfolio vision?", "Aspirational yet realistic and achievable", ["Detailed annual project plan", "Fixed list of features", "Budget spreadsheet"], "'A postcard from the future.'"],
+["portfolio", "What is the first step in envisioning the future state?", "Explore possibilities", ["Identify epics", "Make decisions", "Fund projects"], "Explore (divergent) → decide (convergent) → identify epics."],
+["portfolio", "Strategic themes and value stream budgets are outputs of what?", "Portfolio strategy formulation", ["PI Planning", "Inspect and Adapt", "ART backlog refinement"], "Enterprise strategy + portfolio context → themes and budgets."],
+["portfolio", "The portfolio canvas is adapted from which tool?", "Business Model Canvas", ["Lean Canvas", "Balanced Scorecard", "Kanban board"], "Adapted from Strategyzer's Business Model Canvas."],
+["themes", "A new strategic theme is approved. Where should its effect show up?", "In how value stream budgets are allocated", ["In the length of iterations", "In each team's definition of done", "In the timing of the confidence vote"], "Strategic themes shape visions, backlogs, budgets and decisions."],
+["themes", "Which is a well-written strategic theme?", "Expand autonomous delivery into healthcare", ["Increase shareholder wealth", "Maximize corporate wealth", "Keep doing what we do"], "Themes are differentiating, not business-as-usual."],
+["themes", "What are strategic themes?", "Differentiating business objectives that connect the portfolio to the enterprise strategy", ["Team-level iteration goals", "Lists of features", "Annual project budgets"], "Definition from the workbook."],
+["themes", "Who collaborates to create strategic themes?", "LPM and the larger enterprise", ["Agile Teams and POs", "RTE and System Team", "Customers only"], "Themes are a collaboration between LPM and the enterprise."],
+["epics", "Which field of the epic hypothesis statement describes early measures that predict outcomes?", "Leading indicators", ["Business outcomes", "NFRs", "Epic description"], "Leading indicators predict the business outcome hypothesis."],
+["epics", "What does an epic need to move out of Analyzing?", "A Lean business case with a defined MVP and approval (go) from portfolio leadership", ["A full detailed project plan", "All features estimated in story points", "An assigned ART only"], "Approved epics move to Ready."],
+["epics", "An epic's MVP hypothesis is proven false. What are the options?", "Pivot with a new hypothesis, or stop", ["Persevere with full implementation", "Increase the budget automatically", "Move it back to the funnel only"], "Lean Startup cycle."],
+["epics", "Which part of the epic hypothesis uses 'For… who… the… is a… that… unlike… our solution…'?", "Epic description", ["Business outcomes", "Leading indicators", "NFRs"], "The elevator pitch."],
+["epics", "What is an epic?", "A significant solution development initiative", ["A large user story for one team", "A PI objective", "A strategic theme"], "Glossary definition."],
+["budget", "What is a result of traditional project cost-center budgeting?", "People are moved to the work", ["Value streams are funded", "Budgets adjust dynamically", "Fewer variance analyses"], "Also slow budgeting, utilization-based planning, low throughput."],
+["budget", "What does SAFe recommend instead of funding projects?", "Fund value streams", ["Fund individual features", "Fund each team per sprint", "Fund cost centers"], "Fund value streams, not projects."],
+["budget", "A feature takes longer than planned in a Lean budget. What happens?", "Keep people on the right feature and delay another feature as needed", ["Request a new budget", "Run a variance analysis", "Move people to another project"], "Fixed cost per PI; priorities flex, not budgets."],
+["budget", "What is a problem caused by project overruns in traditional budgeting?", "Waiting for new budget approval increases cost of delay", ["Budgets become more accurate", "Teams stay stable", "Transparency increases"], "Plus variance analysis, blame, resource scrambles."],
+["pkanban", "An epic is being analyzed and is waiting on a go/no-go decision. Where is its progress tracked?", "The Portfolio Kanban", ["A team Kanban", "The ART planning board", "The PI objectives sheet"], "Epics move through the Portfolio Kanban from funnel to done."],
+["pkanban", "Which is a purpose of the Portfolio Kanban?", "Making the largest initiatives visible and preventing unrealistic expectations", ["Assigning stories to teams", "Tracking iteration velocity", "Replacing the Lean business case"], "It also brings transparency and a quantitative basis for economic decisions."],
+["pkanban", "Which Portfolio Kanban state includes the go/no-go decision and Lean business case?", "Analyzing", ["Reviewing", "Ready", "Funnel"], "Analyzing: solution alternatives, refined cost and WSJF, Lean business case, go/no-go."],
+["pkanban", "When is an epic considered Done in the Portfolio Kanban?", "When LPM governance is no longer required", ["When the MVP is built", "When all features ship", "When the budget is spent"], "Done = no longer a portfolio concern."],
+["pkanban", "An idea is below the epic threshold. Where does it go?", "The appropriate ART Kanban", ["The portfolio backlog", "The Done column", "The Analyzing state"], "From the Funnel description."],
+["pkanban", "Which is the correct order of Portfolio Kanban states?", "Funnel, Reviewing, Analyzing, Ready, Implementing, Done", ["Funnel, Analyzing, Reviewing, Implementing, Ready, Done", "Reviewing, Funnel, Ready, Analyzing, Implementing, Done", "Funnel, Ready, Reviewing, Analyzing, Implementing, Done"], "Fresh Royals Always Ride In Dignity."],
+["pkanban", "What does the Portfolio Kanban provide to ensure teams analyze responsibly?", "WIP limits", ["Story points", "Feature toggles", "Guard bands"], "WIP limits prevent overload of analysis capacity."],
+["pkanban", "An epic moves from Ready to Implementing when…", "Train capacity and budget are available", ["The Epic Owner is available", "The MVP is proven", "LPM governance ends"], "Pull conditions from the workbook."],
+["lead", "A leader consistently models the professional and ethical behavior they ask of others. Which leading-by-example attribute is this?", "Authenticity", ["Insatiable learning", "Growing others", "Decentralized decision-making"], "Authenticity requires leaders to model desired professional and ethical behaviors."],
+["lead", "Self-awareness, self-regulation, motivation, empathy and social skills describe which attribute?", "Emotional competence", ["Authenticity", "Insatiable learning", "Courage"], "Emotional competence."],
+["lead", "Which attribute moves the authority for decisions to where the information exists?", "Decentralized decision-making", ["Growing others", "Authenticity", "Courage"], "Leading by example includes decentralizing decisions."],
+["lead", "Providing guidance and resources so employees take on increasing responsibility is…", "Growing others", ["Insatiable learning", "Authenticity", "Emotional competence"], "Growing others."],
+["change", "According to Kotter, what must happen before leaders build a guiding coalition?", "Create a sense of urgency", ["Remove barriers", "Institute change", "Form a strategic vision"], "Urgency is accelerator #1; the guiding coalition is #2."],
+["change", "On the SAFe Implementation Roadmap, which step comes just before 'Create the implementation plan'?", "Organize around value", ["Prepare for ART launch", "Train teams and launch ART", "Coach ART execution"], "…Train executives, managers and leaders → Organize around value → Create the implementation plan → Prepare for ART launch…"],
+["change", "What starts the SAFe Implementation Roadmap?", "Go SAFe: reaching the tipping point", ["Train executives, managers and leaders", "Organize around value", "Prepare for ART launch"], "The roadmap begins at Go SAFe (reach the tipping point), then trains Lean-Agile change agents."],
+["change", "Which comes right after 'Train teams and launch the ART'?", "Coach ART execution", ["Prepare for ART launch", "Enhance the portfolio", "Accelerate"], "Steps 8 → 9."],
+["change", "What is the final step of the SAFe Implementation Roadmap?", "Accelerate", ["Enhance the portfolio", "Launch more ARTs and value streams", "Measure and grow"], "Step 12."],
+["change", "In Kotter's model, what is the Big Opportunity?", "The compelling vision of the results of successfully implementing the change", ["The largest epic", "The first short-term win", "The guiding coalition"], "It sits at the center of the 8 accelerators."],
+["change", "Which Kotter accelerator follows 'Form a strategic vision'?", "Enlist a volunteer army", ["Build a guiding coalition", "Generate short-term wins", "Institute change"], "Urgency, coalition, vision, volunteer army…"],
+["change", "What does Measure and Grow use to evaluate progress toward Business Agility?", "The Business Agility assessment", ["Velocity charts", "WSJF", "The portfolio canvas"], "Summarize, then analyze to find improvements."],
+["change", "The SAFe Implementation Roadmap motto is…", "Train everyone. Launch trains.", ["Plan big, deliver once.", "Fail fast, fix later.", "Scale first, train later."], "From the workbook."],
+["change", "On the Implementation Roadmap graphic, what runs alongside the early steps?", "A Lean-Agile Center of Excellence", ["The System Team", "The ART Sync", "Business Owners"], "A Lean-Agile Center of Excellence band runs alongside the early training steps."],
+["aiLead", "Which aspect of responsible AI includes privacy, security, resilience, reliability and accuracy?", "Trustworthy", ["Explainable", "Human-centric", "Compliant"], "Trustworthy AI does what it's designed to do reliably and securely."],
+["aiLead", "Which aspect of responsible AI includes transparency, interpretability and accountability?", "Explainable", ["Trustworthy", "Human-centric", "Ethical"], "Explainable: humans understand how outputs are formed."],
+["aiLead", "Fairness, inclusiveness and sustainability belong to which aspect of responsible AI?", "Human-centric", ["Trustworthy", "Explainable", "Resilient"], "Human-centric: safety, fairness, ethics, inclusiveness, sustainability, compliance."],
+["aiLead", "How should portfolio leaders use AI?", "To see, learn and respond faster without replacing leadership judgment", ["To make final investment decisions automatically", "To replace Business Owners", "To avoid deliberation"], "AI accelerates; humans decide."],
+["aiLead", "An AI recommends instantly moving four security experts between ARTs. What should leadership do first?", "Evaluate whether the AI has the whole picture, can explain its logic, and what the human impact is", ["Execute the recommendation to save time", "Ignore all AI recommendations", "Ask the AI to decide again"], "Apply trustworthy, explainable and human-centric lenses."],
+["aiLpm", "An Epic Owner asks an LLM to review a draft epic hypothesis statement. Which is the most useful thing to ask it to find?", "Missing success measures and lagging leading indicators", ["The final go/no-go decision", "The exact MVP cost", "Which ART should be cancelled"], "AI can surface weak outcomes, lagging indicators, NFR gaps and hidden assumptions; people still decide."],
+["aiLpm", "Which is a way AI acts as a leadership accelerator for portfolio leaders?", "Reducing decision latency while preserving deliberation", ["Removing the need for Business Owners", "Setting strategic themes automatically", "Replacing the Lean business case"], "AI helps leaders learn faster, decide sooner, challenge bias and focus on outcomes."],
+["aiLpm", "Why does AI matter for Lean Portfolio Management in particular?", "The volume of portfolio signals often exceeds what leaders can synthesize unaided", ["Portfolios rarely change, so automation is safe", "AI eliminates the need for portfolio governance", "It lets teams skip PI Planning"], "Portfolios combine high complexity and constant change across strategy, investment, flow and outcomes."],
+["aiLpm", "An AI review says an epic's hypothesis is 'too optimistic'. What should the Epic Owner do?", "Evaluate the feedback and decide which suggestions to incorporate", ["Accept every suggestion as written", "Ignore it, since AI can't assess epics", "Ask the AI to approve the epic"], "AI output is input to human judgment, as in the workbook's refine-with-AI activity."],
+["aiLpm", "Which AI use best fits the Reviewing and Analyzing states of the Portfolio Kanban?", "Challenging the clarity and assumptions of epic hypothesis statements", ["Writing team user stories during PI Planning", "Running the PI confidence vote", "Assigning business value to PI objectives"], "Epic hypothesis and Lean business case work happens in Reviewing and Analyzing; AI can stress-test it."],
+["aiLpm", "What remains a human responsibility when AI supports portfolio decisions?", "Judgment on vision, trade-offs and outcomes", ["Collecting data from tools", "Summarizing customer feedback", "Drafting first versions of epics"], "AI accelerates; leadership judgment stays with people."],
+["digital", "According to the course's view of technological revolutions, which age are we now in?", "The Age of Artificial Intelligence", ["The Age of Software and Digital", "The Age of Oil and Mass Production", "The Age of Steel and Heavy Engineering"], "The workbook marks the Age of AI (from 2020, GenAI mania) as 'You are here'."],
+["digital", "Which is one way leaders create momentum for SAFe?", "Modeling the SAFe mindset and principles and empowering decentralized decision-making", ["Delegating the transformation to a project office", "Waiting for teams to adopt SAFe on their own", "Mandating tools before anyone is trained"], "Leaders sponsor the change, model the mindset, invest in people, and create an environment for flow."],
+["digital", "Who guides the transformation, teaches SAFe, and helps identify value streams and launch ARTs?", "SAFe Practice Consultants (SPCs)", ["Release Train Engineers", "Business Owners", "Scrum Masters/Team Coaches"], "SPCs are experienced change agents who lead the transformation."],
+["digital", "In Mik Kersten's quote that opens the course, what will determine who thrives in the Age of AI?", "Organizational design", ["Individual effort", "Access to the most AI tools", "Company size"], "'When knowledge output becomes abundant, organizational design—not effort—will determine those who thrive.'"],
+["budget", "Which is a benefit of funding value streams instead of projects?", "No costly, delay-inducing project cost variance analyses", ["Every feature gets its own budget", "Budgets are reset whenever priorities change", "People move between projects more often"], "Also no resource reassignments and no blame game for project overruns."],
+["budget", "In the Lean-Agile approach, how is demand managed?", "With a portfolio Kanban, with decentralized execution by value streams and ARTs", ["Through centralized, unlimited work intake", "By annual top-down project selection", "Through phase-gate approval of each project"], "From the workbook's traditional vs Lean-Agile comparison."],
+["budget", "How are value stream budgets handled in the Lean-Agile approach?", "They are adjusted dynamically", ["They are set once a year in big up-front planning", "They change only when a project overruns", "They are fixed for the life of the solution"], "Traditional: big up-front annual budgeting. Lean-Agile: value stream budgets adjusted dynamically."],
+["budget", "What replaces overly detailed business cases based on speculative ROI?", "Lean business cases with an MVP", ["Phase-gate reviews", "Annual project charters", "Cost-center budgets"], "From the workbook's traditional vs Lean-Agile comparison."],
+["budget", "What do Lean budget guardrails describe?", "Portfolio-level budgeting, spending and governance policies", ["Team-level coding standards", "ART iteration schedules", "Individual performance targets"], "Workbook slide 5-31: guardrails describe portfolio-level budgeting, spending and governance policies."],
+["budget", "A portfolio puts nearly all its funding into what pays off this year and almost nothing into where it wants to be in five years. Which guardrail is meant to correct that mix?", "Guiding investments by horizon", ["Applying capacity allocation", "Approving significant initiatives", "Continuous Business Owner engagement"], "Guiding investments by horizon balances near-term opportunities with long-term strategy and growth."],
+["budget", "Which guardrail balances the backlog of new features with continuous investment in the architectural runway?", "Applying capacity allocation", ["Guiding investments by horizon", "Approving significant initiatives", "Continuous Business Owner engagement"], "Capacity allocation keeps the runway funded alongside new features."],
+["budget", "Which guardrail ensures that large, significant investments such as epics are approved appropriately?", "Approving significant initiatives", ["Guiding investments by horizon", "Applying capacity allocation", "Continuous Business Owner engagement"], "Guardrail 3: approving significant initiatives."],
+["budget", "A portfolio wants ART priorities to stay aligned with portfolio priorities. Which guardrail does this most directly?", "Continuous Business Owner engagement", ["Approving significant initiatives", "Applying capacity allocation", "Guiding investments by horizon"], "Guardrail 4: actively engage Business Owners to align ART and portfolio priorities."],
+["epics", "Which type of epic supports the architectural runway and future business functionality?", "Enabler epic", ["Business epic", "Feature epic", "Team epic"], "Business epics directly deliver business value; enabler epics support the runway."],
+["epics", "How do portfolio epics typically span the organization?", "Cross-cutting, spanning multiple value streams and PIs", ["Contained within a single team's iteration", "Limited to one ART for one PI", "Owned by one Scrum team end to end"], "Workbook slide 5-21."],
+["mindset", "According to the course, what is the fastest way to reduce time-to-market?", "Reducing delays", ["Adding more developers", "Working longer hours", "Increasing batch sizes"], "Slide 2-7: most problems surface as delays, and reducing delays is the fastest way to reduce time-to-market."]
+];
+
+</script>
+<script>
+/* ================= SAFe Study Station app ================= */
+(function(){
+"use strict";
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const DAY = 86400000;
+const T = Object.fromEntries(TOPICS.map(t => [t.id, t]));
+const L = Object.fromEntries(LINES.map(l => [l.id, l]));
+const colorOf = tid => L[T[tid].line].color;
+const lineNo = tid => LINES.findIndex(l => l.id === T[tid].line) + 1;
+const hash = s => { let h = 5381; for (const c of s) h = ((h<<5)+h + c.charCodeAt(0)) >>> 0; return h.toString(36); };
+
+/* ---------- persistence ---------- */
+const KEY = "safeStudyStation.aiWorkbook.v1";
+let store = null, persistOK = true;
+function blank(){ return { cards:{}, q:{}, lists:{}, mocks:[], created:Date.now() }; }
+function load(){
+  try { const raw = localStorage.getItem(KEY); store = raw ? JSON.parse(raw) : blank(); }
+  catch(e){ persistOK = false; store = blank(); }
+  store.cards ||= {}; store.q ||= {}; store.lists ||= {}; store.mocks ||= [];
+}
+function save(){ if (!persistOK) return; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch(e){ persistOK = false; } }
+load();
+
+/* ---------- derived data ---------- */
+const CARDOBJ = CARDS.map(([topic, front, back]) => ({ id: hash(topic+front), topic, front, back }));
+const QOBJ = QUESTIONS.map(([topic, q, correct, wrong, why], i) => ({ id: hash(q), topic, q, correct, wrong, why, i }));
+const countBy = (arr, k) => arr.reduce((m, x) => (m[x[k]] = (m[x[k]]||0)+1, m), {});
+const cardCount = countBy(CARDOBJ, "topic"), qCount = countBy(QOBJ, "topic"), listCount = countBy(LISTS, "topic");
+
+function recordQ(topic, ok){ const a = store.q[topic] ||= []; a.push(ok?1:0); if (a.length > 20) a.shift(); }
+function mastery(tid){
+  const parts = [];
+  const qa = store.q[tid];
+  if (qa && qa.length) parts.push([0.5, qa.reduce((s,x)=>s+x,0)/qa.length * Math.min(1, qa.length/5)]);
+  const cs = CARDOBJ.filter(c => c.topic === tid);
+  if (cs.length) { const seen = cs.filter(c => store.cards[c.id]); if (seen.length) parts.push([0.3, cs.reduce((s,c)=> s + ((store.cards[c.id]?.box||1)-1)/4, 0)/cs.length]); }
+  const ls = LISTS.filter(l => l.topic === tid).concat(SORTS.filter(s => s.topic === tid));
+  if (ls.length) { const done = ls.filter(l => store.lists[l.id] != null); if (done.length) parts.push([0.2, ls.reduce((s,l)=> s + (store.lists[l.id]||0), 0)/ls.length/100]); }
+  if (!parts.length) return 0;
+  const w = parts.reduce((s,p)=>s+p[0],0);
+  return Math.round(parts.reduce((s,p)=>s+p[0]*p[1],0)/w*100);
+}
+function weakestTopics(n){
+  const w = id => L[T[id].line].mock;
+  return TOPICS.map(t => ({ t, m: (100 - mastery(t.id)) * w(t.id) })).sort((a,b) => b.m - a.m).slice(0, n).map(x => x.t);
+}
+function dueCards(filter){
+  const now = Date.now();
+  return CARDOBJ.filter(c => filter(c) && (!store.cards[c.id] || store.cards[c.id].due <= now));
+}
+
+/* ---------- routing ---------- */
+const views = { map: renderMap, guide: renderGuide, walk: renderWalk, drills: renderDrills, cards: renderCards, quiz: renderQuiz, mock: renderMock };
+let current = null, mockTimer = null;
+function go(view, arg){
+  if (current === "mock" && view !== "mock" && mockState && !mockState.done) {
+    if (!confirm("Leave the mock exam? Your answers so far will be lost.")) return;
+    stopMock();
+  }
+  current = view;
+  $$(".view").forEach(v => v.classList.toggle("on", v.id === "v-"+view));
+  $$("nav button").forEach(b => b.dataset.go === view ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
+  views[view](arg);
+  window.scrollTo(0,0);
+}
+$$("nav button").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-nav]"); if (!g) return;
+  const [v, a] = g.dataset.nav.split(":"); go(v, a);
+});
+
+/* ================= MAP ================= */
+function renderMap(){
+  const due = dueCards(() => true).length;
+  const weak = weakestTopics(4);
+  const lastMock = store.mocks[store.mocks.length-1];
+  const overall = Math.round(TOPICS.reduce((s,t)=>s+mastery(t.id),0)/TOPICS.length);
+  $("#v-map").innerHTML = `
+  <h2>Your line to the SAFe Agilist exam</h2>
+  <p class="lead">Six lines, one per exam domain, with each domain's share of the exam. Each station is an exam topic, and its dot fills as you master it through quizzes, flashcards and drills.</p>
+  <div class="map" role="list">
+    ${LINES.map((l,i) => `
+      <div class="mapline" role="listitem" style="--lc:${l.color}">
+        <div class="linename"><i style="background:${l.color}">L${i+1}</i><span>${esc(l.name)}<br><span class="small" style="font-weight:400">${l.weight} of the exam</span></span></div>
+        <div class="track">
+          ${TOPICS.filter(t => t.line === l.id).map(t => { const m = mastery(t.id); return `
+            <button class="stn" data-nav="guide:${t.id}" aria-label="${esc(t.name)}, ${m}% mastered">
+              <span class="ring"><span class="fill" style="--m:${m}"></span></span>
+              <span class="nm">${esc(t.name)}</span><span class="pct">${m}%</span>
+            </button>`; }).join("")}
+        </div>
+      </div>`).join("")}
+    <div class="legend"><span>Overall mastery: <b>${overall}%</b></span><span>Click a station to open its notes</span></div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Next stops</h3>
+      <div class="statrow">
+        <div><b class="stat">${due}</b><span>flashcards due</span></div>
+        <div><b class="stat">${QOBJ.length}</b><span>practice questions</span></div>
+        <div><b class="stat">${lastMock ? lastMock.score+"%" : "—"}</b><span>last mock exam</span></div>
+      </div>
+      <div class="row" style="margin-bottom:1rem">
+        <button class="btn" data-nav="cards:due">Review ${due} due cards</button>
+        <button class="btn ghost" data-nav="walk">Walk through the course</button>
+        <button class="btn ghost" data-nav="quiz:weak">Quiz my weak spots</button>
+        <button class="btn ghost" data-nav="mock">Take a mock exam</button>
+      </div>
+      <h4 style="margin-top:.5rem">Weakest stations right now</h4>
+      <ul class="plain">${weak.map(t => `
+        <li><span><span class="chip" style="background:${colorOf(t.id)}">L${lineNo(t.id)}</span> ${esc(t.name)} <span class="small">${mastery(t.id)}% mastered</span></span>
+        <span class="row"><button class="btn sm ghost" data-nav="guide:${t.id}">Read</button><button class="btn sm" data-nav="quiz:${t.id}">Quiz</button></span></li>`).join("")}
+      </ul>
+      ${store.mocks.length ? `<h4>Mock exam history</h4><ul class="plain">${store.mocks.slice(-5).reverse().map(m => `<li><span>${new Date(m.date).toLocaleDateString()}</span><b>${m.score}% (${m.right}/${m.total})</b></li>`).join("")}</ul>` : ""}
+    </div>
+    <div class="panel">
+      <h3>Exam at a glance</h3>
+      <ul>
+        <li>SAFe Agilist exam: 45 multiple-choice questions in 90 minutes, closed book.</li>
+        <li>Passing score: <b>80%</b> (36 of 45).</li>
+        <li>Domain weights: ${LINES.map((l,i)=>`L${i+1} ${l.weight}`).join(", ")}. Product development flow and Lean Portfolio Management are about half the exam.</li>
+        <li>Questions are short definitions and "which of these" picks. Many hinge on exact wording from the workbook: one right answer, three plausible neighbors.</li>
+      </ul>
+      <h4>Study routine that works</h4>
+      <ol>
+        <li>Read one line's notes in the study guide.</li>
+        <li>Drill its lists until you can order them cold.</li>
+        <li>Quiz that line, then review due flashcards daily.</li>
+        <li>Take a mock exam when every station is above 70%.</li>
+      </ol>
+      <h4>Your progress</h4>
+      ${persistOK ? `<p class="small">Saved in this browser automatically.</p>` : `<p class="small" style="color:var(--bad)">This browser view isn't saving progress. Open the file directly in Edge or Chrome, or download your progress before closing.</p>`}
+      <div class="row">
+        <button class="btn sm ghost" id="exportP">Download progress</button>
+        <label class="btn sm ghost" style="cursor:pointer">Load progress<input type="file" id="importP" accept=".json" hidden></label>
+        <button class="btn sm ghost" id="resetP">Reset</button>
+      </div>
+    </div>
+  </div>
+  <p class="small" style="margin-top:2rem">Built solely from the AI-Empowered Leading SAFe workbook (2026.02.24). All practice questions are original, written from the AI-Empowered Leading SAFe workbook; none are taken from the SAFe exam or practice test.</p>`;
+  $("#exportP").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(store)], {type:"application/json"}));
+    a.download = "safe-study-progress.json"; a.click();
+  };
+  $("#importP").onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => { try { store = Object.assign(blank(), JSON.parse(t)); save(); renderMap(); } catch(err){ alert("That file isn't a progress file from this site."); } });
+  };
+  $("#resetP").onclick = () => { if (confirm("Erase all flashcard, quiz and drill progress?")) { store = blank(); save(); renderMap(); } };
+}
+
+/* ================= GUIDE ================= */
+let guideTopic = TOPICS[0].id;
+function renderGuide(tid){
+  if (tid && T[tid]) guideTopic = tid;
+  const t = T[guideTopic], idx = TOPICS.indexOf(t);
+  const prev = TOPICS[idx-1], next = TOPICS[idx+1];
+  const c = colorOf(t.id);
+  $("#v-guide").innerHTML = `
+  <div class="guide">
+    <aside class="toc" aria-label="Topics">
+      ${LINES.map((l,i) => `<div class="ln"><b style="background:${l.color}"></b>L${i+1} ${esc(l.name)}</div>
+        ${TOPICS.filter(x => x.line === l.id).map(x => `<button style="--lc:${l.color}" data-nav="guide:${x.id}" ${x.id===t.id?'aria-current="true"':""}>${esc(x.name)}</button>`).join("")}`).join("")}
+    </aside>
+    <article class="note" style="--lc:${c}">
+      <div class="row" style="justify-content:space-between">
+        <span class="chip" style="background:${c}">L${lineNo(t.id)} ${esc(L[t.line].name)}</span>
+        <span class="small">${mastery(t.id)}% mastered</span>
+      </div>
+      <h2 style="margin-top:.6rem">${esc(t.name)}</h2>
+      <div class="row" style="margin:1rem 0 .5rem">
+        ${qCount[t.id] ? `<button class="btn sm" data-nav="walk:${t.id}">Walk through this topic</button><button class="btn sm ghost" data-nav="quiz:${t.id}">Quiz this topic (${qCount[t.id]})</button>` : ""}
+        ${cardCount[t.id] ? `<button class="btn sm ghost" data-nav="cards:${t.id}">Flashcards (${cardCount[t.id]})</button>` : ""}
+        ${listCount[t.id] || SORTS.some(s=>s.topic===t.id) ? `<button class="btn sm ghost" data-nav="drills:${t.id}">Drills</button>` : ""}
+        <button class="btn sm ghost" id="tocToggle" style="display:none">All topics</button>
+      </div>
+      <div class="body">${NOTES[t.id] || ""}</div>
+      <div class="row" style="justify-content:space-between;margin-top:2rem;border-top:1px solid var(--rule);padding-top:1rem">
+        ${prev ? `<button class="btn ghost sm" data-nav="guide:${prev.id}">Previous: ${esc(prev.name)}</button>` : "<span></span>"}
+        ${next ? `<button class="btn sm" data-nav="guide:${next.id}">Next: ${esc(next.name)}</button>` : ""}
+      </div>
+    </article>
+  </div>`;
+  const tg = $("#tocToggle");
+  if (matchMedia("(max-width:860px)").matches) { tg.style.display = ""; tg.onclick = () => $(".guide").classList.toggle("showtoc"); }
+}
+
+/* ================= DRILLS ================= */
+let drillTab = "lists", drillFilter = null;
+function renderDrills(arg){
+  if (arg && T[arg]) drillFilter = arg; else if (arg !== undefined) drillFilter = null;
+  const lists = LISTS.filter(l => !drillFilter || l.topic === drillFilter);
+  const sorts = SORTS.filter(s => !drillFilter || s.topic === drillFilter);
+  $("#v-drills").innerHTML = `
+  <h2>Drills</h2>
+  <p class="lead">The exam loves lists: ten principles, four guardrails, Kotter's eight steps. Put sequences in order, recall lists from memory, and sort statements into the right bucket.</p>
+  ${drillFilter ? `<p>Showing drills for <b>${esc(T[drillFilter].name)}</b>. <button class="btn sm ghost" data-nav="drills:all">Show all drills</button></p>` : ""}
+  <div class="tabs" role="group" aria-label="Drill type">
+    <button aria-pressed="${drillTab==="lists"}" data-tab="lists">Lists and sequences (${lists.length})</button>
+    <button aria-pressed="${drillTab==="sorts"}" data-tab="sorts">Sort it (${sorts.length})</button>
+  </div>
+  <div id="drillArea"></div>`;
+  $$("[data-tab]").forEach(b => b.onclick = () => { drillTab = b.dataset.tab; renderDrills(drillFilter || undefined); });
+  const area = $("#drillArea");
+  const items = drillTab === "lists" ? lists : sorts;
+  if (!items.length) { area.innerHTML = `<p>No ${drillTab==="lists"?"list":"sort"} drills for this topic. Switch tabs or show all drills.</p>`; return; }
+  area.innerHTML = LINES.map(l => {
+    const group = items.filter(x => T[x.topic].line === l.id); if (!group.length) return "";
+    return `<h4>${esc(l.name)}</h4><div class="listgrid">${group.map(x => `
+      <button class="lcard" style="--lc:${l.color}" data-drill="${x.id}">
+        ${store.lists[x.id] != null ? `<span class="best">best ${store.lists[x.id]}%</span>` : ""}
+        <b>${esc(x.title)}</b><span>${x.items.length} items${x.ordered ? ", in order" : ""}</span>
+      </button>`).join("")}</div>`;
+  }).join("");
+  $$("[data-drill]", area).forEach(b => b.onclick = () => {
+    const id = b.dataset.drill;
+    const lst = LISTS.find(x => x.id === id); if (lst) return openList(lst);
+    openSort(SORTS.find(x => x.id === id));
+  });
+}
+function drillFrame(x, inner){
+  return `<button class="btn sm ghost" id="backDrills" style="margin-bottom:1rem">Back to drills</button>
+  <div class="drillbox" style="--lc:${colorOf(x.topic)}">
+    <div class="row" style="justify-content:space-between"><span class="chip" style="background:${colorOf(x.topic)}">${esc(T[x.topic].name)}</span>${store.lists[x.id]!=null?`<span class="small">best ${store.lists[x.id]}%</span>`:""}</div>
+    <h3 style="margin-top:.6rem">${esc(x.title)}</h3>${inner}</div>`;
+}
+function finishDrill(x, pct){
+  store.lists[x.id] = Math.max(store.lists[x.id]||0, pct); save();
+}
+function openList(x, mode){
+  mode ||= x.ordered ? "order" : "spot";
+  const area = $("#drillArea");
+  const modes = (x.ordered ? [["order","Put in order"]] : [["spot","Spot the members"]]).concat([["recall","Recall from memory"],["study","Study"]]);
+  area.innerHTML = drillFrame(x, `
+    <div class="tabs">${modes.map(([m,n]) => `<button aria-pressed="${m===mode}" data-mode="${m}">${n}</button>`).join("")}</div>
+    <div id="dz"></div>`);
+  $("#backDrills").onclick = () => renderDrills(drillFilter || undefined);
+  $$("[data-mode]", area).forEach(b => b.onclick = () => openList(x, b.dataset.mode));
+  const dz = $("#dz");
+  if (mode === "study") {
+    dz.innerHTML = `${x.hook ? `<div class="hook">Memory hook: ${esc(x.hook)}</div>` : ""}<${x.ordered?"ol":"ul"} class="built">${x.items.map(i=>`<li>${esc(i)}</li>`).join("")}</${x.ordered?"ol":"ul"}>
+      <button class="btn" id="startDrill">I'm ready, test me</button>`;
+    $("#startDrill").onclick = () => openList(x);
+    return;
+  }
+  if (mode === "order") {
+    let pos = 0, mistakes = 0; const pool = shuffle(x.items);
+    const draw = () => {
+      dz.innerHTML = `<p class="small">Click the items in the correct order. Mistakes: ${mistakes}</p>
+        <ol class="built">${x.items.map((it,i) => `<li class="${i<pos?"ok":"hidden"}">${i<pos?esc(it):"…"}</li>`).join("")}</ol>
+        <div class="pool">${pool.map((it,i) => x.items.indexOf(it) < pos ? "" : `<button data-i="${i}">${esc(it)}</button>`).join("")}</div>
+        ${pos === x.items.length ? doneMsg(Math.max(0, Math.round(100*(1 - mistakes/x.items.length)))) : ""}`;
+      $$(".pool button", dz).forEach(b => b.onclick = () => {
+        const it = pool[+b.dataset.i];
+        if (it === x.items[pos]) { pos++; if (pos === x.items.length) finishDrill(x, Math.max(0, Math.round(100*(1 - mistakes/x.items.length)))); draw(); }
+        else { mistakes++; b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); $(".small", dz).textContent = `Click the items in the correct order. Mistakes: ${mistakes}`; }
+      });
+      bindAgain();
+    };
+    draw(); return;
+  }
+  if (mode === "spot") {
+    const others = shuffle(LISTS.filter(l => l.id !== x.id).flatMap(l => l.items).filter(i => !x.items.includes(i))).slice(0, Math.max(3, Math.ceil(x.items.length*0.8)));
+    const pool = shuffle(x.items.concat(others)); const sel = new Set(); let checked = false;
+    const draw = () => {
+      dz.innerHTML = `<p class="small">Select every item that belongs to “${esc(x.title)}”, then check.</p>
+        <div class="pool">${pool.map((it,i) => {
+          let cls = sel.has(i) ? "sel" : "";
+          if (checked) cls = x.items.includes(it) ? (sel.has(i) ? "sel" : "wrong") : (sel.has(i) ? "wrong" : "");
+          return `<button data-i="${i}" class="${cls}" ${checked?"disabled":""}>${esc(it)}${checked && x.items.includes(it) ? " ✓" : ""}</button>`; }).join("")}</div>
+        ${checked ? "" : `<button class="btn" id="chk">Check</button>`}<div id="res"></div>`;
+      $$(".pool button", dz).forEach(b => b.onclick = () => { const i = +b.dataset.i; sel.has(i) ? sel.delete(i) : sel.add(i); draw(); });
+      if (!checked) $("#chk").onclick = () => {
+        checked = true;
+        const hits = pool.filter((it,i) => sel.has(i) && x.items.includes(it)).length;
+        const falses = pool.filter((it,i) => sel.has(i) && !x.items.includes(it)).length;
+        const pct = Math.max(0, Math.round(100*(hits - falses)/x.items.length));
+        finishDrill(x, pct); draw();
+        $("#res").innerHTML = `<p>${hits} of ${x.items.length} found, ${falses} wrong picks. Items marked ✓ are the real list; red ones were wrong or missed.</p>` + doneMsg(pct);
+        bindAgain();
+      };
+    };
+    draw(); return;
+  }
+  // recall
+  const found = new Array(x.items.length).fill(0); // 0 hidden, 1 found, 2 revealed
+  const norm = s => s.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\b(the|a|an|and|or|of|to|for|by|with|on|in|is|its|your)\b/g," ").replace(/\s+/g," ").trim();
+  const matches = (inp, item) => {
+    const a = norm(inp), b = norm(item); if (!a) return false;
+    if (b === a || (a.length >= 4 && b.includes(a))) return true;
+    const aw = a.split(" "), bw = b.split(" ").filter(w => w.length > 2);
+    const hit = bw.filter(w => aw.some(x => x.length > 2 && (x.startsWith(w.slice(0,5)) || w.startsWith(x.slice(0,5))))).length;
+    return bw.length && hit / bw.length >= 0.6;
+  };
+  const draw = () => {
+    const done = found.every(f => f);
+    const pct = Math.round(100 * found.filter(f => f===1).length / x.items.length);
+    dz.innerHTML = `<p class="small">Type each item and press Enter. ${x.ordered ? "Order doesn't matter here." : ""} Partial wording is fine.</p>
+      <div class="recall"><input id="rin" autocomplete="off" placeholder="Type an item…" ${done?"disabled":""} aria-label="Type an item"></div>
+      <${x.ordered?"ol":"ul"} class="built">${x.items.map((it,i) => `<li class="${found[i]===1?"ok":found[i]===2?"":"hidden"}">${found[i]?esc(it)+(found[i]===2?" <span class='small'>(revealed)</span>":""):"…"}</li>`).join("")}</${x.ordered?"ol":"ul"}>
+      ${done ? doneMsg(pct) : `<div class="row"><button class="btn sm ghost" id="hint">Reveal one</button><button class="btn sm ghost" id="giveup">Reveal all</button></div>`}`;
+    const inp = $("#rin");
+    if (!done) {
+      inp.focus();
+      inp.onkeydown = e => {
+        if (e.key !== "Enter") return;
+        const i = x.items.findIndex((it,k) => !found[k] && matches(inp.value, it));
+        if (i >= 0) { found[i] = 1; if (found.every(f=>f)) finishDrill(x, Math.round(100*found.filter(f=>f===1).length/x.items.length)); draw(); }
+        else { inp.style.borderColor = "var(--bad)"; setTimeout(()=>inp.style.borderColor="",500); inp.select(); }
+      };
+      $("#hint").onclick = () => { const i = found.indexOf(0); found[i] = 2; if (found.every(f=>f)) finishDrill(x, Math.round(100*found.filter(f=>f===1).length/x.items.length)); draw(); };
+      $("#giveup").onclick = () => { found.forEach((f,i)=>{ if(!f) found[i]=2; }); finishDrill(x, Math.round(100*found.filter(f=>f===1).length/x.items.length)); draw(); };
+    }
+    bindAgain();
+  };
+  draw();
+  function bindAgain(){ const a = $("#again"); if (a) a.onclick = () => openList(x, mode); const n = $("#nextDrill"); if (n) n.onclick = () => nextDrill(x); }
+}
+function doneMsg(pct){
+  return `<div class="why" style="margin-top:1rem"><b class="${pct>=80?"ok":"no"}">${pct>=80?"Nice work":"Keep at it"}: ${pct}%</b>
+    <div class="row" style="margin-top:.6rem"><button class="btn sm" id="again">Try again</button><button class="btn sm ghost" id="nextDrill">Next drill</button></div></div>`;
+}
+function nextDrill(x){
+  const all = LISTS.concat(SORTS).filter(d => !drillFilter || d.topic === drillFilter);
+  const n = all[(all.indexOf(x)+1) % all.length];
+  LISTS.includes(n) ? openList(n) : openSort(n);
+}
+function openSort(x){
+  const area = $("#drillArea");
+  let pool = shuffle(x.items.map((it,i) => ({ text: it[0], b: it[1], i }))), sel = null, mistakes = 0;
+  const placed = x.buckets.map(() => []);
+  const draw = () => {
+    const done = !pool.length;
+    const pct = Math.max(0, Math.round(100*(1 - mistakes/x.items.length)));
+    area.innerHTML = drillFrame(x, `
+      <p class="small">Pick a statement, then pick the bucket it belongs in. Mistakes: ${mistakes}</p>
+      <div class="pool">${pool.map((p,k) => `<button data-k="${k}" class="${sel===k?"sel":""}">${esc(p.text)}</button>`).join("")}</div>
+      <div class="buckets">${x.buckets.map((b,bi) => `<button class="bucket ${sel!==null?"armed":""}" data-b="${bi}"><h5>${esc(b)}</h5>${placed[bi].map(t=>`<div class="placed">${esc(t)}</div>`).join("")}</button>`).join("")}</div>
+      ${done ? doneMsg(pct) : ""}`);
+    $("#backDrills").onclick = () => renderDrills(drillFilter || undefined);
+    $$(".pool button", area).forEach(b => b.onclick = () => { sel = +b.dataset.k; draw(); });
+    $$(".bucket", area).forEach(b => b.onclick = () => {
+      if (sel === null) return;
+      const bi = +b.dataset.b, p = pool[sel];
+      if (p.b === bi) { placed[bi].push(p.text); pool.splice(sel,1); sel = null; if (!pool.length) finishDrill(x, Math.max(0, Math.round(100*(1 - mistakes/x.items.length)))); draw(); }
+      else { mistakes++; const pb = $(`.pool button[data-k="${sel}"]`, area); draw(); const nb = $(`.pool button[data-k="${sel}"]`, area); if (nb){ nb.classList.add("wrong"); } }
+    });
+    const a = $("#again"); if (a) a.onclick = () => openSort(x);
+    const n = $("#nextDrill"); if (n) n.onclick = () => nextDrill(x);
+  };
+  draw();
+}
+
+/* ================= FLASHCARDS ================= */
+const INTERVAL = { 1: 0, 2: 1*DAY, 3: 3*DAY, 4: 7*DAY, 5: 16*DAY };
+let cardFilter = "due", cardQueue = [], cardIdx = 0, cardFlipped = false, cardCram = false, cardDone = 0;
+function cardPredicate(f){
+  if (f === "due" || f === "all") return () => true;
+  if (f === "weak") { const w = new Set(weakestTopics(6).map(t=>t.id)); return c => w.has(c.topic); }
+  if (f && f.startsWith("L")) return c => T[c.topic].line === f;
+  return c => c.topic === f;
+}
+function renderCards(arg){
+  if (arg) { cardFilter = arg; cardCram = false; }
+  const pred = cardPredicate(cardFilter);
+  cardQueue = shuffle(cardCram ? CARDOBJ.filter(pred) : dueCards(pred));
+  cardIdx = 0; cardFlipped = false; cardDone = 0;
+  drawCardsView();
+}
+function boxCounts(){
+  const n = [0,0,0,0,0];
+  CARDOBJ.forEach(c => n[(store.cards[c.id]?.box || 1)-1]++);
+  return n;
+}
+function drawCardsView(){
+  const bc = boxCounts(), mx = Math.max(...bc, 1);
+  const opts = [["due","All topics"],["weak","My 6 weakest topics"]].concat(LINES.map((l,i)=>[l.id,`Line ${i+1}: ${l.name}`])).concat(TOPICS.map(t=>[t.id,"— "+t.name]));
+  $("#v-cards").innerHTML = `
+  <h2>Flashcards</h2>
+  <p class="lead">Spaced repetition: cards you know move up a box and come back less often (box 2 after a day, box 5 after about two weeks). Cards you miss go back to box 1.</p>
+  <div class="row" style="justify-content:space-between;margin:1.25rem 0">
+    <div class="row">
+      <label for="cf" class="small">Deck</label>
+      <select id="cf" style="font:inherit;padding:.35rem .5rem;border-radius:6px;border:1.5px solid var(--rule);max-width:320px">${opts.map(([v,n])=>`<option value="${v}" ${v===cardFilter?"selected":""}>${esc(n)}</option>`).join("")}</select>
+      <label class="small"><input type="checkbox" id="cram" ${cardCram?"checked":""}> Cram (ignore schedule)</label>
+    </div>
+    <div class="boxes" aria-label="Cards per box">${bc.map((n,i)=>`<div style="height:${8+50*n/mx}px;background:${["#c8453b","#e09a2c","#c9b23a","#6aa36f","#2f7d4f"][i]}"><b>${n}</b><span>box ${i+1}</span></div>`).join("")}</div>
+  </div>
+  <div id="cardArea" class="cardstage"></div>`;
+  $("#cf").onchange = e => { cardFilter = e.target.value; renderCards(); };
+  $("#cram").onchange = e => { cardCram = e.target.checked; renderCards(); };
+  drawCard();
+}
+function drawCard(){
+  const area = $("#cardArea");
+  if (cardIdx >= cardQueue.length) {
+    const nextDue = CARDOBJ.filter(cardPredicate(cardFilter)).map(c => store.cards[c.id]?.due).filter(Boolean).sort((a,b)=>a-b)[0];
+    area.innerHTML = `<div class="panel" style="text-align:center;max-width:560px">
+      <h3>${cardDone ? `Done: ${cardDone} cards reviewed` : "Nothing due in this deck"}</h3>
+      <p>${nextDue && nextDue > Date.now() ? `Next card comes due ${new Date(nextDue).toLocaleString([], {weekday:"long", hour:"numeric", minute:"2-digit"})}.` : ""} Turn on cram mode to go through the whole deck now, or try a quiz.</p>
+      <div class="row" style="justify-content:center"><button class="btn" id="cramNow">Cram this deck</button><button class="btn ghost" data-nav="quiz:weak">Quiz weak spots</button></div></div>`;
+    $("#cramNow").onclick = () => { cardCram = true; renderCards(); };
+    return;
+  }
+  const c = cardQueue[cardIdx], st = store.cards[c.id], col = colorOf(c.topic);
+  area.innerHTML = `
+    <p class="small">Card ${cardIdx+1} of ${cardQueue.length} · box ${st?.box||1}</p>
+    <button class="fc ${cardFlipped?"flip":""}" id="fc" style="--lc:${col}" aria-label="Flashcard. Press space to flip.">
+      <div class="in">
+        <div class="face"><span class="tp">${esc(T[c.topic].name)}</span><div class="q">${esc(c.front)}</div><p class="small" style="margin-top:1.2rem">Click or press space to flip</p></div>
+        <div class="face back"><span class="tp">${esc(T[c.topic].name)}</span><div class="a">${esc(c.back)}</div></div>
+      </div>
+    </button>
+    <div class="row" style="justify-content:center;visibility:${cardFlipped?"visible":"hidden"}">
+      <button class="btn ghost" data-r="again">Missed it <span class="small">(1)</span></button>
+      <button class="btn ghost" data-r="hard">Shaky <span class="small">(2)</span></button>
+      <button class="btn" data-r="good">Knew it <span class="small">(3)</span></button>
+    </div>`;
+  $("#fc").onclick = flipCard;
+  $$("[data-r]", area).forEach(b => b.onclick = () => rateCard(b.dataset.r));
+}
+function flipCard(){ cardFlipped = !cardFlipped; const f = $("#fc"); if (f) { f.classList.toggle("flip", cardFlipped); f.parentElement.querySelector(".row").style.visibility = cardFlipped ? "visible" : "hidden"; } }
+function rateCard(r){
+  const c = cardQueue[cardIdx]; const st = store.cards[c.id] || { box: 1, due: 0 };
+  if (r === "again") { st.box = 1; st.due = Date.now(); cardQueue.splice(Math.min(cardQueue.length, cardIdx+4), 0, c); }
+  else if (r === "hard") { st.due = Date.now() + (st.box === 1 ? 0 : INTERVAL[st.box]/2); if (st.box === 1) cardQueue.splice(Math.min(cardQueue.length, cardIdx+6), 0, c); }
+  else { st.box = Math.min(5, st.box + 1); st.due = Date.now() + INTERVAL[st.box]; }
+  store.cards[c.id] = st; save();
+  cardDone++; cardIdx++; cardFlipped = false;
+  drawCardsView();
+}
+
+/* ================= QUIZ ================= */
+let quiz = null;
+function buildQuestion(q){
+  const opts = shuffle([q.correct].concat(q.wrong));
+  return { ...q, opts, answer: opts.indexOf(q.correct), pick: null };
+}
+function renderQuiz(arg){
+  if (arg && arg !== "setup") {
+    let pool, label;
+    if (arg === "weak") { const w = weakestTopics(6).map(t=>t.id); pool = QOBJ.filter(q => w.includes(q.topic)); label = "Weak spots"; }
+    else if (T[arg]) { pool = QOBJ.filter(q => q.topic === arg); label = T[arg].name; }
+    else if (L[arg]) { pool = QOBJ.filter(q => T[q.topic].line === arg); label = L[arg].name; }
+    if (pool && pool.length) return startQuiz(pool, Math.min(pool.length, 15), label);
+  }
+  const lastSel = new Set(store.quizTopics || TOPICS.map(t=>t.id));
+  $("#v-quiz").innerHTML = `
+  <h2>Quiz</h2>
+  <p class="lead">Exam-style questions with an explanation after every answer. Use number keys 1–4 to answer and Enter to continue.</p>
+  <div class="setup panel" style="max-width:900px;margin-top:1.25rem">
+    <div class="row" style="margin-bottom:1rem">
+      <button class="btn" data-nav="quiz:weak">Quick: my 6 weakest topics</button>
+      ${LINES.map((l,i)=>`<button class="btn sm ghost" style="border-color:${l.color}" data-nav="quiz:${l.id}">Line ${i+1}</button>`).join("")}
+    </div>
+    <fieldset><legend>Or build your own</legend>
+      <div class="row" style="margin-bottom:.5rem"><button class="btn sm ghost" id="selAll">Select all</button><button class="btn sm ghost" id="selNone">Clear</button><button class="btn sm ghost" id="selWeak">My 6 weakest topics</button></div>
+      <div class="topicpick">${TOPICS.map(t=>`<label><input type="checkbox" value="${t.id}" ${lastSel.has(t.id)?"checked":""}> <span class="chip" style="background:${colorOf(t.id)}">L${lineNo(t.id)}</span> ${esc(t.name)} <span class="small">(${qCount[t.id]||0})</span></label>`).join("")}</div>
+    </fieldset>
+    <div class="row"><label for="qn">Questions</label>
+      <select id="qn" style="font:inherit;padding:.3rem;border-radius:6px">${[10,20,30,50].map(n=>`<option>${n}</option>`).join("")}</select>
+      <button class="btn" id="qgo">Start quiz</button></div>
+  </div>`;
+  const boxes = () => $$(".topicpick input");
+  $("#selAll").onclick = () => boxes().forEach(b=>b.checked=true);
+  $("#selNone").onclick = () => boxes().forEach(b=>b.checked=false);
+  $("#selWeak").onclick = () => { const w = new Set(weakestTopics(6).map(t=>t.id)); boxes().forEach(b=>b.checked=w.has(b.value)); };
+  $("#qgo").onclick = () => {
+    const sel = boxes().filter(b=>b.checked).map(b=>b.value);
+    if (!sel.length) { alert("Pick at least one topic."); return; }
+    store.quizTopics = sel; save();
+    const pool = QOBJ.filter(q => sel.includes(q.topic));
+    startQuiz(pool, Math.min(pool.length, +$("#qn").value), "Custom quiz");
+  };
+}
+function startQuiz(pool, n, label){
+  // prefer questions answered wrong / least-seen: simple random with topic balance
+  const qs = shuffle(pool).slice(0, n).map(buildQuestion);
+  quiz = { qs, i: 0, right: 0, label };
+  drawQuiz();
+}
+function drawQuiz(){
+  const v = $("#v-quiz");
+  if (quiz.i >= quiz.qs.length) return quizSummary();
+  const q = quiz.qs[quiz.i], answered = q.pick !== null;
+  v.innerHTML = `
+  <h2>${esc(quiz.label)}</h2>
+  <div class="qbox" style="margin-top:1rem">
+    <div class="progress"><div style="width:${100*quiz.i/quiz.qs.length}%"></div></div>
+    <div class="qmeta"><span>Question ${quiz.i+1} of ${quiz.qs.length}</span><span><span class="chip" style="background:${colorOf(q.topic)}">${esc(T[q.topic].name)}</span></span><span>Score ${quiz.right}</span></div>
+    <p class="qtext">${esc(q.q)}</p>
+    <div class="opts">${q.opts.map((o,k) => {
+      let cls = ""; if (answered) { if (k === q.answer) cls = "right"; else if (k === q.pick) cls = "wrongpick"; }
+      return `<button data-k="${k}" class="${cls}" ${answered?"disabled":""}><span class="k">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`; }).join("")}</div>
+    ${answered ? `<div class="why"><b class="${q.pick===q.answer?"ok":"no"}">${q.pick===q.answer?"Correct.":"Not quite."}</b> ${esc(q.why)}
+       <div class="row" style="margin-top:.7rem"><button class="btn" id="qnext">${quiz.i+1 < quiz.qs.length ? "Next question" : "See results"}</button><button class="btn sm ghost" data-nav="guide:${q.topic}">Read the notes</button></div></div>` : ""}
+    <div class="row" style="margin-top:1rem;justify-content:flex-end"><button class="btn sm ghost" id="qquit">End quiz</button></div>
+  </div>`;
+  $$(".opts button", v).forEach(b => b.onclick = () => answerQuiz(+b.dataset.k));
+  const nx = $("#qnext"); if (nx) { nx.onclick = () => { quiz.i++; drawQuiz(); }; nx.focus(); }
+  $("#qquit").onclick = () => { quiz.qs = quiz.qs.slice(0, quiz.i + (answered?1:0)); quiz.i = quiz.qs.length; drawQuiz(); };
+}
+function answerQuiz(k){
+  const q = quiz.qs[quiz.i]; if (q.pick !== null) return;
+  q.pick = k; const ok = k === q.answer; if (ok) quiz.right++;
+  recordQ(q.topic, ok); save(); drawQuiz();
+}
+function quizSummary(){
+  const n = quiz.qs.length, pct = n ? Math.round(100*quiz.right/n) : 0;
+  const missed = quiz.qs.filter(q => q.pick !== q.answer);
+  $("#v-quiz").innerHTML = `
+  <h2>${esc(quiz.label)}: results</h2>
+  <div class="qbox" style="margin-top:1rem">
+    <div class="row" style="gap:2rem"><div class="big" style="color:${pct>=PASS?"var(--ok)":"var(--bad)"}">${pct}%</div><div>${quiz.right} of ${n} correct.<br><span class="small">Passing is ${PASS}%.</span></div></div>
+    <div class="row" style="margin:1.25rem 0"><button class="btn" id="qagain">New quiz</button><button class="btn ghost" data-nav="map">Back to map</button>${missed.length?`<button class="btn ghost" id="qretry">Retry the ${missed.length} I missed</button>`:""}</div>
+    ${missed.length ? `<h3>Review what you missed</h3>${missed.map(missedHTML).join("")}` : "<p>Clean sweep. Try a different line or a mock exam.</p>"}
+  </div>`;
+  $("#qagain").onclick = () => renderQuiz("setup");
+  const r = $("#qretry"); if (r) r.onclick = () => { quiz = { qs: shuffle(missed).map(q => buildQuestion(q)), i: 0, right: 0, label: "Retry missed" }; drawQuiz(); };
+}
+function missedHTML(q){
+  return `<div class="missed"><p><span class="chip" style="background:${colorOf(q.topic)}">${esc(T[q.topic].name)}</span></p>
+    <p><b>${esc(q.q)}</b></p>
+    ${q.pick !== null ? `<p class="yours">Your answer: ${esc(q.opts[q.pick])}</p>` : `<p class="yours">Not answered</p>`}
+    <p class="corr">Correct: ${esc(q.correct)}</p><p class="small">${esc(q.why)}</p></div>`;
+}
+
+/* ================= WALK-THROUGH (course content as multiple choice) ================= */
+function cardToMC(c){
+  // distractors: other card backs scored by similar length and closeness of topic, so the right answer doesn't stand out by shape
+  const norm = s => s.trim().toLowerCase().replace(/\.$/,"");
+  const used = new Set([norm(c.back)]);
+  const len = c.back.length;
+  const scored = CARDOBJ.filter(x => x !== c && !used.has(norm(x.back))).map(x => {
+    const ld = Math.abs(x.back.length - len) / Math.max(len, x.back.length);
+    const tp = x.topic === c.topic ? 0 : T[x.topic].line === T[c.topic].line ? 0.15 : 0.3;
+    return { x, s: ld + tp + Math.random()*0.08 };
+  }).sort((a,b) => a.s - b.s);
+  const wrong = [];
+  for (const { x } of scored) { if (wrong.length >= 3) break; const k = norm(x.back); if (!used.has(k)) { used.add(k); wrong.push(x.back); } }
+  return { id: "c"+c.id, topic: c.topic, q: c.front, correct: c.back, wrong, why: "From the flashcards. Answer: " + c.back, fromCard: true };
+}
+let walk = null;
+function walkStore(){ return store.walk ||= { pos: 0, done: {}, cards: true }; }
+function renderWalk(arg){
+  const ws = walkStore();
+  if (arg && T[arg]) return startWalkTopic(TOPICS.findIndex(t => t.id === arg));
+  if (walk && !walk.finished) return drawWalk();
+  const doneCount = TOPICS.filter(t => ws.done[t.id]).length;
+  const resume = TOPICS[Math.min(ws.pos, TOPICS.length-1)];
+  $("#v-walk").innerHTML = `
+  <h2>Walk-through</h2>
+  <p class="lead">Go through the whole course in order, one topic at a time, entirely as multiple-choice questions. Each topic starts with its exam-style questions, then turns its flashcards into multiple choice. Your place is saved.</p>
+  <div class="panel" style="max-width:900px;margin-top:1.25rem">
+    <div class="row" style="justify-content:space-between">
+      <div class="row">
+        <button class="btn" id="wgo">${doneCount ? `Continue: ${esc(resume.name)}` : "Start with topic 1"}</button>
+        <label class="small"><input type="checkbox" id="wcards" ${ws.cards?"checked":""}> Include flashcard questions</label>
+      </div>
+      <span class="small">${doneCount} of ${TOPICS.length} topics completed</span>
+    </div>
+    <div class="progress" style="margin-top:1rem"><div style="width:${100*doneCount/TOPICS.length}%"></div></div>
+    ${LINES.map((l,i) => `<h4><span class="chip" style="background:${l.color}">L${i+1}</span> ${esc(l.name)}</h4>
+      <ul class="plain">${TOPICS.filter(t => t.line === l.id).map(t => { const d = ws.done[t.id]; const n = (qCount[t.id]||0) + (ws.cards ? (cardCount[t.id]||0) : 0); return `
+        <li><span>${esc(t.name)} <span class="small">${n} questions${d ? ` · last score ${Math.round(100*d.right/d.total)}%` : ""}</span></span>
+        <button class="btn sm ${d?"ghost":""}" data-nav="walk:${t.id}">${d ? "Redo" : "Start"}</button></li>`; }).join("")}</ul>`).join("")}
+    <div class="row" style="margin-top:1rem"><button class="btn sm ghost" id="wreset">Reset walk-through progress</button></div>
+  </div>`;
+  $("#wcards").onchange = e => { ws.cards = e.target.checked; save(); renderWalk(); };
+  $("#wgo").onclick = () => startWalkTopic(Math.min(ws.pos, TOPICS.length-1));
+  $("#wreset").onclick = () => { if (confirm("Clear walk-through progress? Quiz and flashcard progress are kept.")) { store.walk = { pos: 0, done: {}, cards: ws.cards }; save(); walk = null; renderWalk(); } };
+}
+function startWalkTopic(ti, onlyThese){
+  const ws = walkStore(), t = TOPICS[ti];
+  if (!onlyThese) { ws.pos = ti; save(); }
+  let items = onlyThese || QOBJ.filter(q => q.topic === t.id).concat(ws.cards ? shuffle(CARDOBJ.filter(c => c.topic === t.id)).map(cardToMC) : []);
+  walk = { ti, items: items.map(q => buildQuestion(q)), i: 0, right: 0, finished: false, retry: !!onlyThese };
+  if (current !== "walk") go("walk"); else drawWalk();
+}
+function drawWalk(){
+  const v = $("#v-walk"), t = TOPICS[walk.ti], col = colorOf(t.id);
+  if (walk.i >= walk.items.length) return walkTopicDone();
+  const q = walk.items[walk.i], answered = q.pick !== null;
+  v.innerHTML = `
+  <div class="row" style="justify-content:space-between">
+    <h2>Walk-through</h2>
+    <button class="btn sm ghost" id="wexit">All topics</button>
+  </div>
+  <p class="small" style="margin:.4rem 0 1rem">Topic ${walk.ti+1} of ${TOPICS.length}: <span class="chip" style="background:${col}">L${lineNo(t.id)}</span> <b>${esc(t.name)}</b>${walk.retry ? " (retrying missed)" : ""}</p>
+  <div class="qbox" style="border-top:7px solid ${col}">
+    <div class="progress"><div style="width:${100*walk.i/walk.items.length}%;background:${col}"></div></div>
+    <div class="qmeta"><span>Question ${walk.i+1} of ${walk.items.length}</span><span>${q.fromCard ? "Flashcard" : "Exam-style"}</span><span>Score ${walk.right}</span></div>
+    <p class="qtext">${esc(q.q)}</p>
+    <div class="opts">${q.opts.map((o,k) => {
+      let cls = ""; if (answered) { if (k === q.answer) cls = "right"; else if (k === q.pick) cls = "wrongpick"; }
+      return `<button data-k="${k}" class="${cls}" ${answered?"disabled":""}><span class="k">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`; }).join("")}</div>
+    ${answered ? `<div class="why"><b class="${q.pick===q.answer?"ok":"no"}">${q.pick===q.answer?"Correct.":"Not quite."}</b> ${esc(q.fromCard && q.pick===q.answer ? "" : q.why)}
+      <div class="row" style="margin-top:.7rem"><button class="btn" id="wnext">${walk.i+1 < walk.items.length ? "Next question" : "Finish topic"}</button><button class="btn sm ghost" data-nav="guide:${t.id}">Read the notes</button></div></div>` : ""}
+  </div>`;
+  $$(".opts button", v).forEach(b => b.onclick = () => answerWalk(+b.dataset.k));
+  $("#wexit").onclick = () => { walk = null; renderWalk(); };
+  const nx = $("#wnext"); if (nx) { nx.onclick = () => { walk.i++; drawWalk(); }; nx.focus(); }
+}
+function answerWalk(k){
+  const q = walk.items[walk.i]; if (q.pick !== null) return;
+  q.pick = k; const ok = k === q.answer; if (ok) walk.right++;
+  recordQ(q.topic, ok); save(); drawWalk();
+}
+function walkTopicDone(){
+  const ws = walkStore(), t = TOPICS[walk.ti], n = walk.items.length, pct = Math.round(100*walk.right/n);
+  const missed = walk.items.filter(q => q.pick !== q.answer);
+  if (!walk.retry) { ws.done[t.id] = { right: walk.right, total: n, date: Date.now() }; }
+  if (!walk.retry || !missed.length) ws.pos = Math.min(walk.ti + 1, TOPICS.length - 1);
+  save();
+  const next = TOPICS[walk.ti + 1];
+  $("#v-walk").innerHTML = `
+  <h2>Walk-through</h2>
+  <div class="qbox" style="margin-top:1rem;border-top:7px solid ${colorOf(t.id)}">
+    <p class="small">Topic ${walk.ti+1} of ${TOPICS.length} complete</p>
+    <h3>${esc(t.name)}</h3>
+    <div class="row" style="gap:2rem;margin-top:.75rem"><div class="big" style="color:${pct>=PASS?"var(--ok)":"var(--bad)"}">${pct}%</div><div>${walk.right} of ${n} correct.</div></div>
+    <div class="row" style="margin:1.25rem 0">
+      ${next ? `<button class="btn" id="wnexttopic">Next topic: ${esc(next.name)}</button>` : `<button class="btn" data-nav="mock">You finished the course. Take a mock exam</button>`}
+      ${missed.length ? `<button class="btn ghost" id="wretry">Retry the ${missed.length} I missed</button>` : ""}
+      <button class="btn ghost" data-nav="guide:${t.id}">Read the notes</button>
+      <button class="btn ghost" id="wall">All topics</button>
+    </div>
+    ${missed.length ? `<h3>Review what you missed</h3>${missed.map(missedHTML).join("")}` : "<p>Clean sweep on this topic.</p>"}
+  </div>`;
+  walk.finished = true;
+  const nt = $("#wnexttopic"); if (nt) nt.onclick = () => startWalkTopic(walk.ti + 1);
+  const rt = $("#wretry"); if (rt) rt.onclick = () => startWalkTopic(walk.ti, missed.map(q => ({ ...q, pick: null })));
+  $("#wall").onclick = () => { walk = null; renderWalk(); };
+}
+
+/* ================= MOCK EXAM ================= */
+let mockState = null;
+function stopMock(){ clearInterval(mockTimer); mockTimer = null; mockState = null; }
+function renderMock(){
+  if (mockState && !mockState.done) return drawMock();
+  if (mockState && mockState.done) return mockReport();
+  $("#v-mock").innerHTML = `
+  <h2>Mock exam</h2>
+  <p class="lead">45 questions, 90 minutes, weighted like the real exam: ${LINES.map((l,i)=>`${l.mock} from L${i+1}`).join(", ")}. No feedback until you submit, just like the real thing. You can flag questions and change answers before submitting.</p>
+  <div class="panel" style="max-width:700px;margin-top:1.25rem">
+    <ul><li>Questions per domain follow the published domain weights, spread across each domain's topics.</li><li>You'll get a topic-by-topic score report modeled on the real one, plus every missed question with its explanation.</li><li>Leaving this page ends the attempt.</li></ul>
+    <button class="btn" id="mstart">Start the 90-minute exam</button>
+  </div>
+  ${store.mocks.length ? `<div class="panel" style="max-width:700px;margin-top:1rem"><h3>Past attempts</h3><ul class="plain">${store.mocks.slice().reverse().map(m=>`<li><span>${new Date(m.date).toLocaleString()}</span><b style="color:${m.score>=PASS?"var(--ok)":"var(--bad)"}">${m.score}%</b></li>`).join("")}</ul></div>` : ""}`;
+  $("#mstart").onclick = startMock;
+}
+function startMock(){
+  // questions per domain follow the exam's domain weights (LINES[].mock); within a domain, round-robin across topics
+  const picked = [];
+  for (const l of LINES) {
+    const byT = {}; shuffle(QOBJ.filter(q => T[q.topic].line === l.id)).forEach(q => (byT[q.topic] ||= []).push(q));
+    const order = shuffle(Object.keys(byT)); let got = 0;
+    while (got < l.mock) { let added = false; for (const t of order) { if (got >= l.mock) break; const q = byT[t].pop(); if (q) { picked.push(q); got++; added = true; } } if (!added) break; }
+  }
+  mockState = { qs: shuffle(picked).map(q => ({ ...buildQuestion(q), flag: false })), i: 0, end: Date.now() + 90*60000, done: false };
+  mockTimer = setInterval(tickMock, 1000);
+  drawMock();
+}
+function fmt(ms){ ms = Math.max(0, ms); const m = Math.floor(ms/60000), s = Math.floor(ms%60000/1000); return `${m}:${String(s).padStart(2,"0")}`; }
+function tickMock(){
+  if (!mockState || mockState.done) return;
+  const left = mockState.end - Date.now(); const t = $("#mtimer");
+  if (t) { t.textContent = fmt(left) + " left"; t.classList.toggle("low", left < 5*60000); }
+  if (left <= 0) submitMock(true);
+}
+function drawMock(){
+  const m = mockState, q = m.qs[m.i];
+  const answered = m.qs.filter(x => x.pick !== null).length;
+  $("#v-mock").innerHTML = `
+  <div class="row" style="justify-content:space-between"><h2>Mock exam</h2><span class="timer" id="mtimer">${fmt(m.end-Date.now())} left</span></div>
+  <div class="qbox" style="margin-top:1rem;max-width:900px">
+    <div class="progress"><div style="width:${100*answered/m.qs.length}%"></div></div>
+    <div class="qmeta"><span>Question ${m.i+1} of ${m.qs.length}</span><span>${answered} answered</span></div>
+    <p class="qtext">${esc(q.q)}</p>
+    <div class="opts">${q.opts.map((o,k)=>`<button data-k="${k}" class="${q.pick===k?"picked":""}"><span class="k">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("")}</div>
+    <div class="row" style="justify-content:space-between;margin-top:1rem">
+      <div class="row"><button class="btn ghost sm" id="mprev" ${m.i===0?"disabled":""}>Previous</button><button class="btn sm" id="mnext" ${m.i===m.qs.length-1?"disabled":""}>Next</button>
+      <button class="btn ghost sm" id="mflag">${q.flag?"Unflag":"Flag for review"}</button></div>
+      <button class="btn sm" id="msubmit" style="background:var(--bad)">Submit exam</button>
+    </div>
+    <div class="qnav" aria-label="Jump to question">${m.qs.map((x,k)=>`<button data-j="${k}" class="${x.pick!==null?"ans":""} ${k===m.i?"cur":""} ${x.flag?"flag":""}" aria-label="Question ${k+1}">${k+1}</button>`).join("")}</div>
+    <p class="small" style="margin-top:.6rem">Blue: answered. Orange underline: flagged.</p>
+  </div>`;
+  $$(".opts button").forEach(b => b.onclick = () => { q.pick = +b.dataset.k; drawMock(); });
+  $("#mprev").onclick = () => { m.i--; drawMock(); };
+  $("#mnext").onclick = () => { m.i++; drawMock(); };
+  $("#mflag").onclick = () => { q.flag = !q.flag; drawMock(); };
+  $$(".qnav button").forEach(b => b.onclick = () => { m.i = +b.dataset.j; drawMock(); });
+  $("#msubmit").onclick = () => {
+    const un = m.qs.filter(x=>x.pick===null).length, fl = m.qs.filter(x=>x.flag).length;
+    if (confirm(`Submit now?${un?` ${un} unanswered.`:""}${fl?` ${fl} flagged.`:""}`)) submitMock(false);
+  };
+}
+function submitMock(timeUp){
+  const m = mockState; clearInterval(mockTimer); mockTimer = null;
+  m.done = true; m.timeUp = timeUp;
+  m.right = m.qs.filter(q => q.pick === q.answer).length;
+  m.score = Math.round(100*m.right/m.qs.length);
+  m.qs.forEach(q => recordQ(q.topic, q.pick === q.answer));
+  store.mocks.push({ date: Date.now(), score: m.score, right: m.right, total: m.qs.length });
+  save(); mockReport();
+}
+function mockReport(){
+  const m = mockState, pass = m.score >= PASS;
+  const by = {}; m.qs.forEach(q => { const b = by[q.topic] ||= [0,0]; b[1]++; if (q.pick === q.answer) b[0]++; });
+  const missed = m.qs.filter(q => q.pick !== q.answer);
+  $("#v-mock").innerHTML = `
+  <h2>Mock exam report</h2>
+  <div class="qbox" style="margin-top:1rem;max-width:900px">
+    ${m.timeUp ? `<p class="weaknote">Time ran out; unanswered questions count as wrong.</p>` : ""}
+    <div class="row" style="gap:2rem"><div class="big" style="color:${pass?"var(--ok)":"var(--bad)"}">${m.score}%</div>
+      <div><b>${pass ? "Passing range" : "Below the passing mark"}</b><br>${m.right} of ${m.qs.length} correct. Passing is ${PASS}% (36 of 45).</div></div>
+    <h3 style="margin-top:1.5rem">Domain scores</h3>
+    <table class="report"><thead><tr><th>Domain</th><th>Weight</th><th>Score</th></tr></thead><tbody>
+    ${LINES.map((l,i) => { const qs = m.qs.filter(q => T[q.topic].line === l.id); if (!qs.length) return ""; const r = qs.filter(q => q.pick === q.answer).length, p = Math.round(100*r/qs.length); return `<tr><td><span class="chip" style="background:${l.color}">L${i+1}</span> ${esc(l.name)}</td><td>${l.weight}</td><td><span class="bar100"><i style="width:${p}%;background:${p>=PASS?"var(--ok)":"var(--bad)"}"></i></span>${p}% <span class="small">(${r}/${qs.length})</span></td></tr>`; }).join("")}
+    </tbody></table>
+    <h3 style="margin-top:1.5rem">Topic scores</h3>
+    <table class="report"><thead><tr><th>Topic</th><th>Score</th><th></th></tr></thead><tbody>
+    ${TOPICS.filter(t => by[t.id]).map(t => { const [r,n] = by[t.id], p = Math.round(100*r/n); return `<tr><td><span class="chip" style="background:${colorOf(t.id)}">L${lineNo(t.id)}</span> ${esc(t.name)}</td><td><span class="bar100"><i style="width:${p}%;background:${p>=PASS?"var(--ok)":"var(--bad)"}"></i></span>${p}% <span class="small">(${r}/${n})</span></td><td>${p<100?`<button class="btn sm ghost" data-nav="guide:${t.id}">Review</button>`:""}</td></tr>`; }).join("")}
+    </tbody></table>
+    <div class="row" style="margin:1.25rem 0"><button class="btn" id="mnew">Take another mock exam</button><button class="btn ghost" data-nav="map">Back to map</button></div>
+    ${missed.length ? `<h3>Missed questions</h3>${missed.map(missedHTML).join("")}` : ""}
+  </div>`;
+  $("#mnew").onclick = () => { mockState = null; renderMock(); };
+}
+
+/* ---------- keyboard ---------- */
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input, select, textarea")) return;
+  if (current === "cards" && $("#fc")) {
+    if (e.key === " ") { e.preventDefault(); flipCard(); }
+    else if (cardFlipped && ["1","2","3"].includes(e.key)) rateCard({1:"again",2:"hard",3:"good"}[e.key]);
+  }
+  if (current === "quiz" && quiz && quiz.i < quiz.qs.length) {
+    const q = quiz.qs[quiz.i]; const k = "1234".indexOf(e.key) >= 0 ? "1234".indexOf(e.key) : "abcd".indexOf(e.key.toLowerCase());
+    if (q.pick === null && k >= 0 && k < q.opts.length) answerQuiz(k);
+    else if (q.pick !== null && e.key === "Enter" && document.activeElement?.id !== "qnext") { quiz.i++; drawQuiz(); }
+  }
+  if (current === "walk" && walk && !walk.finished && walk.i < walk.items.length) {
+    const q = walk.items[walk.i]; const k = "1234".indexOf(e.key) >= 0 ? "1234".indexOf(e.key) : "abcd".indexOf(e.key.toLowerCase());
+    if (q.pick === null && k >= 0 && k < q.opts.length) answerWalk(k);
+    else if (q.pick !== null && e.key === "Enter" && document.activeElement?.id !== "wnext") { walk.i++; drawWalk(); }
+  }
+  if (current === "mock" && mockState && !mockState.done) {
+    const k = "1234".indexOf(e.key) >= 0 ? "1234".indexOf(e.key) : "abcd".indexOf(e.key.toLowerCase());
+    const q = mockState.qs[mockState.i];
+    if (k >= 0 && k < q.opts.length) { q.pick = k; drawMock(); }
+    else if (e.key === "ArrowRight" && mockState.i < mockState.qs.length-1) { mockState.i++; drawMock(); }
+    else if (e.key === "ArrowLeft" && mockState.i > 0) { mockState.i--; drawMock(); }
+  }
+});
+window.addEventListener("beforeunload", e => { if (mockState && !mockState.done) { e.preventDefault(); e.returnValue = ""; } });
+
+go("map");
+})();
+
+</script>
+</body>
+</html>
